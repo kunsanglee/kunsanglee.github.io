@@ -1,0 +1,461 @@
+/* ─────────────────────────────────────────────────────────────
+   말뜻은 모델이, 실행 여부는 코드가
+   기본은 '글로 읽기'(정적)이고, WebGL 이 준비되면 html.xp 로 장면 모드가 된다.
+   ───────────────────────────────────────────────────────────── */
+:root {
+  --paper: #f1ece2;
+  --paper-2: #e9e3d6;
+  --ink: #17181c;
+  --ink-2: #4b4c52;
+  --red: #c8371f;
+  --night: #05070c;
+  --fg: var(--ink);
+  --halo: rgba(241, 236, 226, .92);
+  --scrim: rgba(241, 236, 226, .0);
+  --serif: 'Noto Serif KR', 'AppleMyungjo', 'Nanum Myeongjo', 'Batang', serif;
+  --sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  --pad: clamp(22px, 6vw, 112px);
+}
+
+@property --tt { syntax: '<percentage>'; inherits: false; initial-value: 24%; }   /* 좁은 화면에서 글이 차지하는 높이 */
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1.85;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  line-break: strict;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+p, ul, ol, h1 { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button { font: inherit; color: inherit; }
+a { color: inherit; }
+[hidden] { display: none !important; }
+
+#gl, #veil { display: none; }
+
+/* ── 공통 글자 ── */
+.k {
+  font: 600 .74rem/1.5 var(--sans);
+  letter-spacing: .14em;
+  color: var(--red);
+}
+.h {
+  font: 600 clamp(1.5rem, 3vw, 3.1rem)/1.38 var(--serif);
+  letter-spacing: -.022em;
+  text-wrap: balance;
+}
+.h.big { font-size: clamp(1.7rem, 4.3vw, 4.4rem); line-height: 1.32; }
+html.xp #rule .h.big .red { display: block; }   /* 장면에서는 문 안에 들어가게 늘 세 줄로 끊는다 */
+.l {
+  font: 400 clamp(1.12rem, 1.7vw, 1.62rem)/1.62 var(--serif);
+  letter-spacing: -.014em;
+  text-wrap: pretty;
+}
+.p {
+  font: 400 clamp(.95rem, 1.06vw, 1.08rem)/1.88 var(--serif);
+  letter-spacing: -.005em;
+  text-wrap: pretty;
+}
+.q {
+  font: 600 clamp(1.1rem, 1.65vw, 1.55rem)/1.55 var(--serif);
+  letter-spacing: -.015em;
+  text-wrap: balance;
+}
+.n {
+  font: 300 clamp(4rem, 10.5vw, 10.5rem)/.96 var(--serif);
+  letter-spacing: -.045em;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: 'lnum' 1, 'tnum' 1;
+  white-space: nowrap;
+}
+.n small, .n2 small { font-size: .24em; font-weight: 400; letter-spacing: 0; margin: 0 .14em; }
+.note { font: 400 .8rem/1.75 var(--sans); letter-spacing: -.003em; opacity: .74; }
+.red { color: var(--red); }
+br.nw { display: none; }   /* 좁은 화면에서만 줄을 바꾸는 자리(긴 이름표) */
+.list li { position: relative; padding-left: 1.15em; }
+.list li + li { margin-top: .28em; }
+.list li::before { content: ''; position: absolute; left: .1em; top: .82em; width: .34em; height: .34em; background: var(--red); }
+.list.num { counter-reset: n; }
+.list.num li { counter-increment: n; padding-left: 1.6em; }
+.list.num li::before { content: counter(n); background: none; top: 0; left: 0; width: auto; height: auto; font: 600 .8em/2.35 var(--sans); color: var(--red); }
+.l.list.num li::before { line-height: 2.05; }
+
+/* ─────────────────────────── 글로 읽기 (기본) ─────────────────────────── */
+html:not(.xp) body { padding: 0 0 18vh; }
+html:not(.xp) .beat { --fs: 1 !important; }   /* 장면에서 줄였던 글자 크기는 글로 읽을 때 쓰지 않는다 */
+html:not(.xp) .hud { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: 14px var(--pad); background: linear-gradient(var(--paper) 55%, transparent); }
+html:not(.xp) main { max-width: 43rem; margin: 0 auto; padding: 0 clamp(22px, 5vw, 40px); }
+html:not(.xp) .scene { padding: clamp(56px, 11vh, 120px) 0 0; }
+html:not(.xp) .scene + .scene::before {
+  content: attr(data-chapter);
+  display: block;
+  font: 600 .74rem/1.5 var(--sans);
+  letter-spacing: .14em;
+  color: var(--red);
+  border-top: 1px solid var(--red);
+  padding-top: 14px;
+  margin-bottom: clamp(28px, 6vh, 56px);
+}
+html:not(.xp) .stage > .beat:first-child > .k:first-child { display: none; }   /* 장 제목과 같은 말은 한 번만. 대목 안의 작은 제목은 그대로 둔다 */
+html:not(.xp) #cover .beat > .k:first-child { display: block; }
+html:not(.xp) .beat + .beat, html:not(.xp) .beat + .tag, html:not(.xp) .tag + .beat { margin-top: clamp(30px, 6vh, 56px); }
+html:not(.xp) .beat > * + * { margin-top: .9em; }
+html:not(.xp) .title { font: 900 clamp(2.3rem, 8.6vw, 5rem)/1.16 var(--serif); letter-spacing: -.045em; padding: 8vh 0 6vh; }
+html:not(.xp) .title span { display: block; }
+html:not(.xp) .title .t-red { color: var(--red); }
+html:not(.xp) .n { font-size: clamp(3.6rem, 16vw, 7.5rem); margin-bottom: .1em; }
+html:not(.xp) .tag { display: inline-block; margin: 1.2em 2em 0 0; font: 300 2.6rem/1 var(--serif); letter-spacing: -.04em; }
+html:not(.xp) .tag .k { display: block; margin-top: .6em; }
+html:not(.xp) .tag.q { font: 600 1.1rem/1.5 var(--serif); letter-spacing: -.01em; }
+html:not(.xp) .xp-only, html:not(.xp) .replies { display: none !important; }
+html:not(.xp) [data-at] { visibility: visible !important; }
+html:not(.xp) .condlist { margin-top: .8em; }
+html:not(.xp) .condlist li { counter-increment: c; padding-left: 1.6em; position: relative; }
+html:not(.xp) .condlist { counter-reset: c; }
+html:not(.xp) .condlist li::before { content: counter(c); position: absolute; left: 0; font: 600 .8em/2.35 var(--sans); color: var(--red); }
+html:not(.xp) .end { text-align: left; }
+html:not(.xp) #coda { padding-bottom: 6vh; }
+html:not(.xp) .contact { margin-top: clamp(44px, 9vh, 88px); padding-top: 22px; border-top: 1px solid var(--red); }
+html.i18n-wait main, html.i18n-wait .hud { visibility: hidden; }   /* 영어로 열 때: 글을 바꿔 끼울 때까지 잠깐 가린다 */
+
+/* ── HUD (두 모드 공통) ── */
+.hud-btns { display: flex; gap: 6px; margin-left: auto; }
+.hud-btn {
+  appearance: none; border: 0; background: none; cursor: pointer;
+  font: 500 .78rem/1 var(--sans); letter-spacing: .02em;
+  padding: 12px 10px; min-height: 44px;
+  color: var(--fg);
+  opacity: .9;
+  transition: opacity .2s;
+}
+.hud-btn:hover, .hud-btn:focus-visible { opacity: 1; }
+.hud-btn.on { opacity: 1; }
+.hud-btn.plain::before { display: none; }   /* 말 바꾸기: 켜고 끄는 단추가 아니다 */
+.hud-btn::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 7px; border: 1px solid currentColor; vertical-align: 1px; transition: background .2s; }
+.hud-btn.on::before { background: var(--red); border-color: var(--red); }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+
+/* ─────────────────────────── 장면 모드 ─────────────────────────── */
+/* 문서는 구르지 않는다. 대목은 휠·쓸어 넘기기·누르기·자판으로 하나씩 넘긴다(main.js) */
+html.xp { background: var(--night); height: 100%; overflow: hidden; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+html.xp body { background: transparent; color: var(--fg); height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; }
+html.xp #gl { display: block; position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 0; }
+html.xp #veil { display: block; position: fixed; inset: 0; z-index: 4; background: var(--night); pointer-events: none; opacity: 1; transition: opacity 1.6s cubic-bezier(.2, .6, .2, 1); }
+html.xp.ready #veil { opacity: 0; }
+/* 장면을 받는 동안: 가림막 가운데에 가는 선 하나가 내려온다(금방 열리면 보이지 않게 조금 있다가 나온다) */
+html.xp:not(.ready) #veil::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 1px; height: 54px; margin-top: -27px;
+  background: linear-gradient(#f0e8d8, transparent); transform-origin: top;
+  opacity: 0; animation: hint 2.4s cubic-bezier(.6, 0, .2, 1) .8s infinite;
+}
+html.xp.undip #veil { transition: opacity .6s ease-out; }                       /* 먼 장으로 건너뛸 때: 잠깐 가렸다가 연다 */
+html.xp.dip #veil { opacity: 1; transition: opacity .24s ease-in; }
+html.xp main { position: relative; z-index: 2; }
+html.xp .stage {
+  position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100dvh;
+  visibility: hidden; pointer-events: none;
+  color: var(--fg);
+}
+html.xp .stage.on { visibility: visible; }
+html.xp .stage::before {
+  content: ''; position: absolute; inset: 0 auto 0 0; width: 58%; z-index: -1;
+  background: linear-gradient(to right, var(--scrim) 0%, transparent 100%);
+  opacity: var(--scrim-l, .5);
+}
+html.xp #cover .stage::before, html.xp #mostly .stage::before { display: none; }
+html.xp .title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+html.xp .beat {
+  position: absolute;
+  opacity: var(--o, 0);
+  will-change: opacity;
+  text-shadow: 0 0 .4em var(--halo), 0 0 1em var(--halo);
+}
+html.xp .beat > * {
+  opacity: var(--c, 0);
+  transform: translate3d(0, calc((1 - var(--c, 0)) * 16px), 0);
+  will-change: transform, opacity;   /* 나타나는 동안 글자를 다시 칠하지 않게 */
+}
+/* 불빛 앞에 놓이는 글: 글 뒤만 어둡게 눌러 둔다 */
+html.xp .beat.pool::before {
+  content: ''; position: absolute; z-index: -1; inset: -38% -34% -38% -46%;
+  background: radial-gradient(closest-side, var(--scrim) 0%, var(--scrim) 36%, transparent 100%);
+  opacity: .8; pointer-events: none;
+}
+html.xp .beat > * + * { margin-top: .85em; }
+html.xp .beat > .k + * { margin-top: .9em; }
+html.xp .beat > .n { margin-bottom: -.04em; margin-left: -.04em; }
+html.xp .beat > .n + * { margin-top: .5em; }
+html.xp .beat > .n.dsc { padding-bottom: .12em; }   /* 쉼표가 줄 아래로 내려와 다음 줄 글에 닿지 않게 */
+html.xp .beat > .h + .l, html.xp .beat > .l + .l { margin-top: .7em; }
+
+html.xp .cl { left: var(--pad); top: 50%; translate: 0 -50%; width: min(36vw, 31rem); }
+html.xp .cl.low { top: auto; bottom: 11vh; translate: none; }
+html.xp .tl { left: var(--pad); top: clamp(76px, 13vh, 150px); width: min(34vw, 27rem); }
+html.xp .bl { left: var(--pad); bottom: clamp(40px, 9vh, 96px); width: min(60vw, 34rem); }
+@media (min-width: 861px) and (min-aspect-ratio: 4/5) { html.xp #coda .bl { width: min(34vw, 34rem); } }   /* 넓은 화면: 마지막 장의 물그림자에 닿지 않게 */
+html.xp .cc { left: 50%; top: 50%; translate: -50% -50%; width: min(86vw, 52rem); text-align: center; }
+html.xp .bc { left: 50%; bottom: clamp(44px, 10vh, 110px); translate: -50% 0; width: min(88vw, 44rem); text-align: center; }
+html.xp .cc .l { font-size: clamp(1.2rem, 2.1vw, 2rem); }
+
+/* 표지 */
+html.xp #cover .bl .l { font-size: clamp(1.02rem, 1.35vw, 1.3rem); font-weight: 400; letter-spacing: .01em; }
+/* 넘기는 법 안내는 표지 글 상자 안에 있다. 넓은 화면에서는 상자 밖 오른쪽 아래(화면 오른쪽 끝에서 7vw)로 내보낸다 */
+html.xp .beat > .hint {
+  position: absolute; margin: 0; bottom: 0; right: calc(100% + var(--pad) - 100vw + clamp(40px, 7vw, 120px));
+  display: flex; flex-direction: column; align-items: center; gap: 12px; width: max-content;
+}
+html.xp .hint .k { color: var(--fg); opacity: .7; letter-spacing: .2em; padding-left: .2em; white-space: nowrap; }
+.hint-coarse { display: none; }
+@media (hover: none), (pointer: coarse) { .hint-fine { display: none; } .hint-coarse { display: block; } }
+.hint-line { display: block; width: 1px; height: 54px; background: linear-gradient(var(--fg), transparent); transform-origin: top; animation: hint 2.4s cubic-bezier(.6, 0, .2, 1) infinite; }
+@keyframes veilwait { to { opacity: .5; } }
+@keyframes hint { 0% { transform: scaleY(0); opacity: 0; } 30% { opacity: .9; } 70% { transform: scaleY(1); opacity: .9; } 100% { transform: scaleY(1) translateY(20px); opacity: 0; } }
+
+/* 세계에 붙는 이름표 */
+html.xp .tag {
+  position: absolute; left: 0; top: 0;
+  transform: translate3d(var(--x, -999px), var(--y, -999px), 0) translate(-50%, -50%);
+  opacity: var(--o, 0);
+  white-space: nowrap; text-align: center;
+  text-shadow: 0 0 .5em var(--halo), 0 0 1.2em var(--halo);
+  will-change: transform, opacity;
+}
+html.xp .tag.n2 { font: 300 clamp(2.2rem, 5.2vw, 5rem)/1 var(--serif); letter-spacing: -.04em; font-variant-numeric: lining-nums tabular-nums; }
+html.xp .tag.n2 .k { display: block; margin-top: .9em; letter-spacing: .14em; }
+html.xp .tag.q { font-size: clamp(.92rem, 1.2vw, 1.15rem); }
+html.xp .tag.k { letter-spacing: .2em; }
+html.xp #memory { --red: #ffe6c4; }
+html.xp #memory .stage::before { width: 66%; opacity: .92; }
+
+/* 정책 함수 */
+html.xp .conds { width: min(34vw, 25rem); }
+.condlist { margin-top: .9em; display: grid; gap: .5em; }
+html.xp .condlist li {
+  position: relative; padding-left: 2.05em;
+  font: 400 clamp(.9rem, 1.02vw, 1.04rem)/1.6 var(--serif);
+  transition: color .35s, opacity .35s;
+  opacity: .62;
+}
+html.xp .condlist li::before {
+  content: ''; position: absolute; left: 0; top: .22em; width: 1.08em; height: 1.08em;
+  border: 1.5px solid var(--red);
+  background: transparent;
+  transition: background .3s, transform .45s cubic-bezier(.2, 1.6, .4, 1);
+}
+html.xp .condlist li.met { opacity: 1; }
+html.xp .condlist li.met::before { background: var(--red); }
+html.xp .condlist li.block { opacity: 1; color: var(--red); animation: nudge .5s cubic-bezier(.3, 0, .2, 1); }
+html.xp .condlist li.block::before { transform: scale(1.18); }
+@keyframes nudge { 0%, 100% { translate: 0 0; } 20% { translate: -5px 0; } 45% { translate: 4px 0; } 70% { translate: -2px 0; } }
+
+html.xp .replies { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 1.2em; pointer-events: auto; text-shadow: none; }
+html.xp .reply {
+  appearance: none; cursor: pointer;
+  border: 0; border-radius: 1px;
+  background: #f4efe5; color: #17181c;
+  font: 600 clamp(.9rem, 1.02vw, 1.02rem)/1.3 var(--serif); letter-spacing: -.01em;
+  padding: .82em 1.05em; min-height: 44px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .08), 0 10px 22px -10px rgba(20, 22, 30, .45);
+  transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s, background .25s, color .25s;
+}
+html.xp .reply:hover, html.xp .reply:focus-visible { transform: translateY(-3px) rotate(-.6deg); box-shadow: 0 1px 0 rgba(0, 0, 0, .08), 0 18px 28px -12px rgba(20, 22, 30, .5); }
+html.xp .reply:active { transform: translateY(0); }
+html.xp .reply.on { background: #17181c; color: #f4efe5; }
+html.xp .reply:disabled { cursor: default; transform: none; }
+html.xp .reply:disabled:not(.on) { opacity: .45; }
+html.xp [data-say] { transition: opacity .4s; }
+html.xp .said [data-say] { opacity: .38; }
+html.xp .said [data-say].on { opacity: 1; }
+
+html.xp .verdict {
+  font: 900 clamp(1.3rem, 2.4vw, 2.3rem)/1 var(--serif); letter-spacing: .18em; padding: .34em .3em .34em .48em;
+  color: var(--red); border: .12em solid var(--red); border-radius: 3px;
+  text-shadow: none;
+  transform: translate3d(var(--x, -999px), var(--y, -999px), 0) translate(-50%, -50%) rotate(-5deg) scale(var(--s, 1));
+  background: rgba(244, 239, 229, .0);
+  mix-blend-mode: multiply;
+}
+html.xp .verdict:empty { display: none; }
+
+/* 마지막 */
+html.xp .end { bottom: clamp(36px, 8vh, 80px); width: min(60vw, 30rem); }
+html.xp .end .note { margin-top: 1em; }
+.again { display: inline-block; font: 600 .74rem/1 var(--sans); letter-spacing: .2em; text-decoration: none; padding: 14px 18px; border: 1px solid currentColor; pointer-events: auto; opacity: .85; }
+.again:hover { opacity: 1; }
+
+/* 만든 사람과 연락처(두 모드 공통) */
+.who { font-size: clamp(1.7rem, 2.9vw, 2.7rem); line-height: 1.2; }
+.who small { font: 500 max(.4em, 12px)/1 var(--sans); letter-spacing: .05em; margin-left: .7em; opacity: .8; white-space: nowrap; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+.links a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px;
+  border: 1px solid currentColor; border-radius: 1px;
+  font: 500 .82rem/1 var(--sans); letter-spacing: .01em; text-decoration: none; white-space: nowrap;
+  transition: color .2s, border-color .2s;
+}
+.links a:hover, .links a:focus-visible { color: var(--red); border-color: var(--red); }
+html.xp .contact > .links { margin-top: 1.25em; pointer-events: auto; text-shadow: none; }
+html.xp .contact > .links + p { margin-top: 1.5em; }
+html.xp .contact .links a { background: var(--scrim); }
+
+/* HUD */
+html.xp .hud { position: fixed; z-index: 6; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: center; padding: clamp(14px, 2.4vh, 26px) clamp(16px, 2.6vw, 34px); pointer-events: none; }
+html.xp .hud > * { pointer-events: auto; }
+html.xp:not(.ready) .hud { --fg: #f0e8d8; --halo: rgba(5, 7, 12, .82); --scrim: rgba(5, 7, 12, 0); }   /* 장면을 받는 동안: 어두운 가림막 위에서 단추가 보이게 밝은 글자로 */
+html.xp .hud-btn { text-shadow: 0 0 1em var(--halo); }
+/* 단추 뒤에 옅은 바탕을 받쳐, 어느 장면 위에서나 글자가 읽히게 한다 */
+html.xp .hud-btns { position: relative; z-index: 0; }
+html.xp .hud-btns::before {
+  content: ''; position: absolute; z-index: -1; inset: 7px -4px; border-radius: 14px;
+  background: var(--scrim); box-shadow: 0 0 10px 7px var(--scrim);
+  opacity: .9; pointer-events: none;
+}
+/*
+  보는 동안에는 위쪽 단추와 장 표시가 물러나 있다(main.js 가 html 의 data-hud 를 바꾼다).
+  on: 표지와 마지막 대목, 마우스가 가장자리에 왔을 때, 화면 가장자리를 눌렀을 때 · dim: 머무는 동안 · off: 옮겨 가는 동안
+  자판으로 닿으면(:focus-within) 언제나 다시 보인다. 읽어 주는 도구에는 늘 그대로 있다.
+*/
+html.xp .hud, html.xp .chapters { transition: opacity .7s ease; }
+html.xp[data-hud="dim"] .hud, html.xp[data-hud="dim"] .chapters { opacity: .1; }
+html.xp[data-hud="on"] .hud, html.xp[data-hud="on"] .chapters { transition-duration: .22s; }   /* 돌아올 때는 빨리, 물러날 때는 천천히 */
+html.xp[data-hud="off"] .hud, html.xp[data-hud="off"] .chapters { opacity: 0; transition-duration: .3s; }
+html.xp[data-hud] .hud:focus-within, html.xp[data-hud] .chapters:focus-within { opacity: 1; transition-duration: .15s; }
+/* 전화기: 위쪽 가운데의 작은 손잡이. 화면 위쪽을 누르면 단추가 돌아온다 */
+.hud-grip { display: none; }
+@media (hover: none), (pointer: coarse), (max-width: 860px) {
+  html.xp .hud-grip {
+    display: block; position: fixed; z-index: 6; left: 50%; top: 0; width: 64px; height: 30px; translate: -50% 0;
+    opacity: 0; transition: opacity .7s ease; pointer-events: none;
+  }
+  html.xp .hud-grip::before {
+    content: ''; position: absolute; left: 50%; top: 11px; width: 28px; height: 3px; translate: -50% 0; border-radius: 2px;
+    background: var(--fg); box-shadow: 0 0 0 1px var(--halo);
+  }
+  html.xp[data-hud="dim"] .hud-grip { opacity: .46; }
+}
+
+html:not(.xp) .chapters { display: none; }
+.chapters { position: fixed; z-index: 6; right: clamp(12px, 1.9vw, 30px); top: 50%; translate: 0 -50%; display: grid; gap: 9px; }
+.chapters a { position: relative; display: block; width: 9px; height: 9px; border: 1px solid var(--fg); box-shadow: 0 0 0 1px var(--halo); opacity: .72; transition: opacity .25s, background .25s, border-color .25s; }
+.chapters a::after { content: ''; position: absolute; inset: -9px -14px; }
+.chapters a span {
+  position: absolute; right: 20px; top: 50%; translate: 6px -50%; white-space: nowrap;
+  font: 500 .72rem/1 var(--sans); letter-spacing: .04em; color: var(--fg);
+  opacity: 0; pointer-events: none; transition: opacity .25s, translate .25s;
+  padding: 6px 9px; border-radius: 10px; background: var(--scrim); box-shadow: 0 0 8px 4px var(--scrim);   /* 그림 위에서도 장 이름이 읽히게 */
+}
+.chapters a:hover span, .chapters a:focus-visible span { opacity: 1; translate: 0 -50%; }
+.chapters a:hover { opacity: 1; }
+.chapters a.on { background: var(--red); border-color: var(--red); opacity: 1; }
+.chapters a.done { background: var(--fg); opacity: .6; }
+
+/* ── 좁은 화면: 장면은 위, 글은 아래 ── */
+@media (max-width: 860px), (max-aspect-ratio: 4/5) {
+  html.xp .beat.pool::before { display: none; }
+  body { font-size: 16px; }
+  br.nw { display: inline; }
+  /* 글 뒤를 받치는 바탕: 지금 나온 글의 윗선(--tt, director 가 정한다)까지만 올린다 */
+  html.xp .stage {
+    z-index: 0;
+    background: linear-gradient(to top, var(--scrim) 0, var(--scrim) calc(var(--tt) - 3%), transparent calc(var(--tt) + 13%));
+  }
+  html.xp .stage::before { display: none; }
+  html.xp .cl, html.xp .cl.low, html.xp .bl {
+    left: 0; right: 0; top: auto; bottom: 0; translate: none; width: auto;
+    padding: 0 22px calc(30px + env(safe-area-inset-bottom));
+  }
+  html.xp .bc { bottom: calc(34px + env(safe-area-inset-bottom)); }
+  /* 표지의 넘기는 법 안내: 부제와 같은 줄에 놓이면 이어진 글처럼 읽혀서, 작은 제목 줄의 오른쪽 끝에 둔다(부제가 두 줄이 돼도 따라간다) */
+  html.xp .beat > .hint { right: 22px; bottom: calc(100% - 1.11rem); align-items: flex-end; gap: 10px; }
+  html.xp .hint .hint-line { height: 40px; margin-right: 4px; }
+  html[lang="en"].xp .beat > .hint { bottom: calc(100% + 10px); }   /* 영어 작은 제목은 길어서, 안내를 그 줄 위로 올린다 */
+  html.xp .tl { left: 22px; right: auto; top: 64px; width: fit-content; max-width: calc(100% - 44px); }
+  html.xp .tl.conds { background: var(--scrim); box-shadow: 0 0 20px 14px var(--scrim); border-radius: 4px; }   /* 문기둥이 조건 글 뒤를 지나가도 읽히게 */
+  html.xp .beat > * + * { margin-top: .7em; }
+  .h { font-size: calc(1.42rem * var(--fs, 1)); line-height: 1.42; }   /* --fs: 글이 화면을 너무 많이 차지하는 대목에서 director 가 줄이는 비율 */
+  .h.big { font-size: min(1.72rem, 7vw); }   /* 문 안에 들어가게 화면 너비를 따라 줄인다 */
+  .l { font-size: calc(1.08rem * var(--fs, 1)); line-height: 1.62; }
+  .p { font-size: calc(.92rem * var(--fs, 1)); line-height: 1.78; }
+  .q { font-size: calc(1.06rem * var(--fs, 1)); }
+  .note { font-size: calc(.8rem * var(--fs, 1)); }
+  html.xp .n { font-size: calc(4.4rem * var(--fs, 1)); }
+  html.xp .condlist li { font-size: .84rem; line-height: 1.5; padding-left: 1.8em; }
+  html.xp .condlist { gap: .3em; margin-top: .6em; }
+  html.xp .conds .k { font-size: .66rem; }
+  html.xp .replies { gap: 8px; margin-top: .9em; }
+  html.xp .reply { font-size: .88rem; padding: .78em .9em; }
+  .chapters { right: 8px; gap: 7px; }
+  .chapters a { width: 6px; height: 6px; }
+  .chapters a span { display: none; }
+  html.xp .hud { padding: 10px 12px; }
+  html.xp .hud-btns::before { inset: 9px 0; }
+  .hud-btn { padding: 12px 8px; }
+  .who { font-size: 1.62rem; }
+  .links a { padding: 0 12px; font-size: .8rem; }
+  html.xp .contact > .links { margin-top: 1em; }
+  html.xp .contact > .links + p { margin-top: 1em; }
+  html.xp .tag.n2 { font-size: 2.3rem; }
+}
+/* 두 줄이 되는 이름표: 그림 아래 것은 첫 줄을, 그림 위 것은 마지막 줄을 기준점에 두고 그림 반대쪽으로 늘어난다 */
+html.xp .tag.dn { transform: translate3d(var(--x, -999px), var(--y, -999px), 0) translate(-50%, -.75em); }
+html.xp .tag.up { transform: translate3d(var(--x, -999px), var(--y, -999px), 0) translate(-50%, calc(-100% + .75em)); }
+html.xp .tag.re { transform: translate3d(var(--x, -999px), var(--y, -999px), 0) translate(-100%, -50%); text-align: right; }   /* 어느 너비에서나 오른쪽 끝을 맞추는 이름표 */
+/* 문 위의 격자선이나 글 쪽지가 이 이름표 뒤로 지나가도 읽히게 옅은 바탕을 받친다 */
+html.xp .tag.re::before { content: ''; position: absolute; z-index: -1; inset: -3px -6px; border-radius: 3px; background: var(--scrim); box-shadow: 0 0 5px 3px var(--scrim); }
+@media (max-width: 860px) { html.xp .tag.r { transform: translate3d(var(--x, -999px), var(--y, -999px), 0) translate(-100%, -50%); text-align: right; } }   /* 오른쪽 끝을 맞추는 이름표 */
+@media (min-width: 861px) and (max-width: 1280px) and (min-aspect-ratio: 4/5) {
+  html.xp .cl { width: min(33vw, 31rem); }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  html.xp .cl { width: min(44vw, 30rem); }
+  .l { font-size: 1.02rem; }
+  .p { font-size: .86rem; line-height: 1.66; }
+  html.xp .n { font-size: 3.4rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint-line { animation: none; }
+  html.xp #veil { transition-duration: .01s; }
+  html.xp:not(.ready) #veil::after { animation: veilwait .01s linear .8s forwards; }   /* 움직이지 않고, 조금 있다가 나타나기만 한다 */
+}
+
+/* ── 영어: 자간과 줄 간격을 라틴 글자에 맞춘다 ── */
+html[lang="en"] body { word-break: normal; overflow-wrap: break-word; }
+html[lang="en"] .k { letter-spacing: .05em; }
+html[lang="en"] .h { line-height: 1.24; letter-spacing: -.012em; }
+html[lang="en"] .h.big { line-height: 1.2; }
+html[lang="en"] .l { line-height: 1.48; letter-spacing: -.004em; }
+html[lang="en"] .p { line-height: 1.66; letter-spacing: 0; }
+html[lang="en"] .q { line-height: 1.4; }
+html[lang="en"] .note { line-height: 1.6; }
+html[lang="en"] .n small, html[lang="en"] .n2 small { font-size: .2em; margin: 0 .3em; }
+html[lang="en"].xp .tag.k { letter-spacing: .07em; }
+html[lang="en"].xp .tag.n2 .k { letter-spacing: .05em; }
+html[lang="en"].xp .hint .k { letter-spacing: .22em; padding-left: .22em; text-transform: uppercase; }
+html[lang="en"].xp .verdict { letter-spacing: .14em; }
+html[lang="en"] .again { letter-spacing: .12em; text-transform: uppercase; }
+html[lang="en"] .who small { letter-spacing: 0; }
+/* 글로 읽기의 제목: 영어는 두 구절이 길어, 구절마다 줄을 나누고 크기를 낮춘다 */
+html[lang="en"]:not(.xp) .title { font-size: clamp(2.1rem, 7.4vw, 3.7rem); letter-spacing: -.035em; line-height: 1.1; }
+html[lang="en"]:not(.xp) .title span { display: block; text-wrap: balance; }
+@media (max-width: 860px), (max-aspect-ratio: 4/5) {
+  html[lang="en"] .h { font-size: calc(1.36rem * var(--fs, 1)); }
+  html[lang="en"] .h.big { font-size: min(1.6rem, 6.5vw); }
+  html[lang="en"] .l { font-size: calc(1.04rem * var(--fs, 1)); }
+  html[lang="en"] .p { font-size: calc(.9rem * var(--fs, 1)); line-height: 1.6; }
+  html[lang="en"].xp .tag.k { font-size: .68rem; }   /* 그림이 작아지는 화면에서 긴 이름표끼리 닿지 않게 */
+  html[lang="en"].xp .condlist li { line-height: 1.4; }
+  html[lang="en"].xp .reply { font-size: .84rem; }
+}
