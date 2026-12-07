@@ -1,702 +1,460 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0a0807">
-<title>Kunsang Lee — AI 에이전트를 만들고, 그 에이전트가 일하기 좋은 코드 구조를 설계합니다</title>
-<meta name="description" content="이건상 · AI 에이전트를 만들고, 그 에이전트가 일하기 좋은 코드 구조를 설계합니다">
-<link rel="canonical" href="https://kunsanglee.github.io/">
-<meta property="og:title" content="Kunsang Lee">
-<meta property="og:description" content="I build AI agents, and design codebases that are easy for them to work in.">
+<title>말뜻은 모델이, 실행 여부는 코드가 — 사내 AI 에이전트를 설계하고 운영한 이야기</title>
+<meta name="description" content="말뜻은 모델이 판단하고, 무엇을 실행해도 되는지는 코드가 정해요.">
+<meta property="og:title" content="이건상 · 사내 AI 에이전트를 설계하고 운영한 이야기">
+<meta property="og:description" content="말뜻은 모델이 판단하고, 무엇을 실행해도 되는지는 코드가 정해요.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kunsanglee.github.io/">
 <meta property="og:image" content="https://kunsanglee.github.io/assets/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The name Kunsang Lee drawn in particles">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://kunsanglee.github.io/assets/og-image.png">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0807'/%3E%3Ccircle cx='32' cy='32' r='13' fill='%23ffa84d'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23f6ecdf'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" id="font-css" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+<meta property="og:image:alt" content="밤 물가에 놓인 불 켜진 원고지 한 장">
+<meta name="theme-color" content="#05070c">
+<meta name="color-scheme" content="dark light">
 <script>
-/* 첫 언어: ?lang= → 기억한 선택 → 브라우저 언어(ko 로 시작하면 한국어, 아니면 영어). 영어면 본문 끝에서 번역을 넣을 때까지 화면을 감춘다 */
-(function (h) {
-  h.classList.add("js");
-  var q = location.search, L = null, m = /[?&]lang=(ko|en)(?:&|$)/.exec(q);
-  if (m) L = m[1];
-  else { try { var s = localStorage.getItem("lang"); if (s === "ko" || s === "en") L = s; } catch (e) {} }
-  if (!L) L = /^ko/i.test(navigator.language || "") ? "ko" : "en";
-  h.lang = L;
-  if (L === "en") h.classList.add("pre-en");
-  document.addEventListener("DOMContentLoaded", function () { try { if (window.__langInit) window.__langInit(); } finally { h.classList.remove("pre-en"); } });
-  // 움직임 줄이기를 고른 사람에게는 장면마다 마지막 화면을 정지 그림으로 보인다(still)
-  var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (window.WebGL2RenderingContext && !/[?&]nofx/.test(q)) { h.classList.add("fx", "at0"); if (calm || /[?&]still/.test(q)) h.classList.add("still"); }
-  setTimeout(function () { if (!window.__fxStarted) h.classList.remove("fx", "at0"); }, 6000);
-  // 입자 화면이 뜨기 전에 키보드로 넘기거나 포커스를 옮긴 사람에게는 자동 재생을 시작하지 않는다(particles.js 가 __apTaken 을 읽는다)
-  addEventListener("keydown", function (e) { var t = e.target; if (/^(Arrow(Up|Down)|Page(Up|Down)|Home|End|Escape|Tab)$/.test(e.key) || ((e.key === " " || e.key === "Spacebar") && !(t && t.closest && t.closest("button,input,select,textarea,summary,[contenteditable]")))) window.__apTaken = true; }, true);
-  document.addEventListener("focusin", function (e) { var t = e.target; if (t && t.matches && t.matches(":focus-visible")) window.__apTaken = true; }, true);
-})(document.documentElement);
-</script>
-<script>
-/* Kunsang Lee · 한/영 문자열. 페이지의 모든 글은 이 사전 하나에서 나온다. 키 끝이 _h 이면 HTML 로 넣는다 */
-window.__I18N_DICT = {
-  ko: {
-    'doc.title': 'Kunsang Lee — AI 에이전트를 만들고, 그 에이전트가 일하기 좋은 코드 구조를 설계합니다',
-    'ui.skip': '본문으로 건너뛰기',
-    'ui.newtab': '(새 탭)',
-    'ui.home': 'Kunsang Lee, 맨 위로',
-    'ui.links': '연락처',
-    'ui.lang': '언어',
-    'ui.secnav': '본문 구역',
-    'ui.tabs': '이야기 장면',
-    'ui.next': '아래에 자세한 내용이 이어집니다',
-    'ui.copied': '복사했습니다 · {e}',
-
-    'tab.1': 'Kunsang Lee', 'tab.2': '동료 같은 에이전트', 'tab.3': '묻고 찾아 답하기', 'tab.4': '낮 · 대신 답변하기',
-    'tab.5': '밤 · 잠든 시간에도', 'tab.6': 'ai-ready', 'tab.7': 'AFA', 'tab.8': 'Contact',
-
-    's1.t': 'Kunsang Lee',
-    's1.d_h': '<b>이건상</b> · AI 에이전트를 만들고, 그 에이전트가 일하기 좋은 코드 구조를 설계합니다',
-    's2.t': '동료와 같은 에이전트',
-    's2.d': 'Slack 에서 부르면 코드베이스와 데이터베이스를 조회해 근거와 함께 답하고, 티켓과 PR 까지 맡도록 직접 설계했습니다',
-    's3.t': '말뜻을 알아듣고 기억하는 에이전트',
-    's3.d': '평소 말투로 물어도 모델이 뜻을 읽습니다. 에이전트가 듣는 채널의 글을 임베딩으로 쌓아 두고, 필요할 때 뜻이 가까운 지난 대화를 찾아 답에 씁니다',
-    's4.t': '집중은 그대로, 답은 바로',
-    's4.d_h': '담당자가 하던 일을 멈추지 않아도 되도록, 그 사람이 답했을 질문을 에이전트가 먼저 받아 근거와 함께 답하게 했습니다. 15주 동안 질문 절반은 96초 안에 첫 답을 받았습니다',
-    's5.t_h': '담당자가 잠든 시간에도',
-    's5.d_h': '담당자를 기다리지 않아도 답을 받을 수 있게 했습니다. 근무 시간 밖에 올라온 질문 39건도 절반은 99초 안에 첫 답이 달렸습니다',
-    's6.t': '문서로 권하던 규칙을 검사로',
-    's6.d_h': '직접 만든 오픈소스 도구 <b>ai-ready</b> 는 문서로만 권하던 규칙 가운데 막을 수 있는 것을 lint·테스트 같은 검사로 옮깁니다. 리뷰에서 바로잡은 실수도 막을 수 있으면 승인을 거쳐 검사로 옮겨, 같은 지적을 두 번 하지 않아도 됩니다',
-    's7.t': '옆 코드만 따라 해도 맞도록',
-    's7.d_h': '<b>Agent-Friendly Architecture.</b> 외부 연동마다 같은 틀의 기능 폴더를 두어 옆 폴더를 따라 만들면 되게 했고, 지켜야 할 규칙은 테스트로 옮겨 push 전에 검사합니다',
-    's8.t': '에이전트를 만들고 계신가요?',
-    's8.d': '만들면서 겪은 일을 나누고 싶습니다',
-
-    'nav.b1': 'agent-colleague', 'nav.b2': '15주 기록', 'nav.b3': 'ai-ready', 'nav.b4': '코드 구조', 'nav.b5': '글과 연결',
-
-    'b1.k': '대표 작업 · agent-colleague',
-    'b1.t': 'Slack 에서 일하는 사내 AI 에이전트',
-    'b1.l': '2026년 6월부터 11월까지 맡은 작업입니다. 처음 만든 봇을 TypeScript 와 Claude Agent SDK 로 다시 설계했습니다. 비결정론적인 판단은 모델에, 실행해도 되는지 같은 결정론적인 판단은 코드에 맡겼습니다. 여기서는 에이전트에게 무엇을 맡기고 무엇을 막았는지, 코드를 어떻게 고치게 했는지를 적었습니다.',
-    'b1.p1.h': '쓰기는 사람이 답한 뒤에',
-    'b1.p1.d': '티켓 생성 같은 쓰기 도구는 봇이 스레드에 글을 올린 뒤 사람이 답했을 때만 실행되고, 실행 기록을 확인해 같은 요청을 두 번 실행하지 않습니다.',
-    'b1.p2.h': '고친 코드는 리뷰를 거쳐서',
-    'b1.p2.d': '격리된 작업 공간에서 구현하고, 수정 권한이 없는 별도 리뷰 세션이 찾은 문제를 반영한 뒤 봇 전용 브랜치에서만 PR 을 엽니다.',
-    'b1.p3.h': '운영 DB 는 읽기만, 개인정보는 빼고',
-    'b1.p3.d': '개인정보 컬럼을 읽지 못하는 계정으로만 조회하고, 쓰기는 거부하며, 실행 계획으로 비용을 재서 무거운 조회는 사람이 답한 뒤에 실행합니다.',
-
-    'b2.t': '15주 동안의 기록',
-    'b2.s1.n_h': '96<span class="u">초</span>', 'b2.s1.sr': '96초',
-    'b2.s1.l': '질문 절반이 첫 답을 받기까지 걸린 시간. 근무 시간 밖에 올라온 39건은 99초였습니다',
-    'b2.s2.n_h': '<span class="u u0">하루 약</span>30<span class="u">분</span>', 'b2.s2.sr': '하루 약 30분',
-    'b2.s2.l': '업무 질문마다 누군가 하던 일을 멈추고 답했다면 들었을 시간',
-    'b2.note': '2026년 6월 10일~9월 22일, 팀 코드 질문 채널의 Slack 스레드를 직접 센 기록입니다. 이 기간 대부분은 재설계 전의 첫 봇이 답했고, 답이 맞았는지는 재지 않았습니다. 하루 약 30분은 모든 질문에 사람이 바로 답했고 한 건에 10분이 든다고 가정한 추정값이라 실제보다 클 수 있습니다. 계산 과정은 2편에 적었습니다.',
-
-    'b3.k': 'Open Source · MIT',
-    'b3.t': '리뷰와 문서로 권하던 규칙을 자동 검사로',
-    'b3.l': '에이전트는 문서를 읽고도 규칙을 놓칠 수 있지만, CI 에서 실패하는 lint 규칙은 지나칠 수 없습니다. 문서에만 있는 규칙을 도구로 옮길 수 있는지 따지고, 옮길 수 없는 것만 이유와 함께 문서에 남기도록 돕는 오픈소스 도구를 직접 만들었습니다.',
-    'b3.p1.h': '점검',
-    'b3.p1.d_h': '문서에 적힌 규칙을 하나씩 보고, 이미 검사로 막고 있는지, 검사로 옮길 수 있는지, 옮길 수 없는지 나눕니다. 판단마다 근거가 된 파일을 함께 적습니다.',
-    'b3.p2.h': '적용',
-    'b3.p2.d': '사람이 고른 규칙만 팀이 이미 쓰는 lint·아키텍처 테스트 도구의 규칙 초안으로 옮깁니다. 이미 어긴 곳은 따로 묶어 두고 새로 어기는 것만 잡습니다.',
-    'b3.p3.h': '교훈',
-    'b3.p3.d': '작업 중 바로잡은 실수와 PR 리뷰 댓글을 모아, 막을 수 있으면 검사 규칙 초안을, 막을 수 없으면 이유를 붙인 금지 목록 항목을 만듭니다. 사람이 하나씩 승인한 것만 반영합니다.',
-    'b3.link': 'GitHub 저장소',
-
-    'b4.k': 'Agent-Friendly Architecture',
-    'b4.t': '근처 파일만 보고 고쳐도 깨지지 않게 짠 코드 구조',
-    'b4.l': 'AI 코딩 에이전트는 요청 한 줄과 근처 파일 몇 개만 보고 일하고, 가까이 있는 코드를 따라 씁니다. 그렇게 고쳐도 전체가 맞게 돌도록 코드 구조와 자동 검사를 짰습니다. Cursor 의 Lauren Tan 이 영상에서 소개한 Dune 프로젝트 문서를 바탕으로 사내 에이전트 코드에 적용했습니다.',
-    'b4.p1.h': '옆 폴더를 따라 만들면 되게',
-    'b4.p1.d': '외부 연동마다 같은 모양의 기능 폴더를 두었습니다. 새 연동을 붙일 때 세션이나 시작 코드는 고치지 않아도 됩니다.',
-    'b4.p2.h': '지켜야 할 규칙은 테스트로',
-    'b4.p2.d': '기능 폴더가 환경 변수·네트워크를 직접 쓰지 못하게 하는 것 같은 경계 규칙을 테스트로 만들어 push 전에 돌립니다.',
-    'b4.p3.h': '실패하면 고칠 곳을 알려 주게',
-    'b4.p3.d': '경계 테스트의 실패 메시지에 코드를 어디에 둬야 하는지 적어 두어, 에이전트가 그 메시지를 보고 고칠 수 있게 했습니다.',
-
-    'b5.t': '만들면서 판단한 것을 씁니다',
-    'b5.l': '1편은 다른 파트의 코드를 확인하려고 매번 담당자를 찾아야 했던 불편에서 시작해, 사람 대신 에이전트에게 물어볼 수 있게 만든 이야기입니다. 2편은 15주 동안 얼마나 쓰였는지 돌아보고, 확인을 넘어 티켓과 PR 같은 일까지 맡길 수 있게 에이전트를 다시 설계한 이야기입니다.',
-    'b5.p1.k': 'Medium\u00a0· 2026.06\u00a0· 14분\u00a0분량\u00a0· 시리즈\u00a01편',
-    'b5.p1.t': '파트 경계를 넘는 코드 질문에 답하는 사내 AI 에이전트를 만들기까지',
-    'b5.p2.k': 'Medium\u00a0· 2026.09\u00a0· 32분\u00a0분량\u00a0· 시리즈\u00a02편',
-    'b5.p2.t': '사내 AI 에이전트를 재설계한 이야기',
-    'b5.ko': '',
-    'b5.p1.href': 'https://medium.com/@gosmdochee/%ED%8C%8C%ED%8A%B8-%EA%B2%BD%EA%B3%84%EB%A5%BC-%EB%84%98%EB%8A%94-%EC%BD%94%EB%93%9C-%EC%A7%88%EB%AC%B8%EC%97%90-%EB%8B%B5%ED%95%98%EB%8A%94-%EC%82%AC%EB%82%B4-ai-%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8%EB%A5%BC-%EB%A7%8C%EB%93%A4%EA%B8%B0%EA%B9%8C%EC%A7%80-1%ED%8E%B8-5f566069f38a',
-    'b5.p2.href': 'https://medium.com/@gosmdochee/%EC%82%AC%EB%82%B4-ai-%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8%EB%A5%BC-%EC%9E%AC%EC%84%A4%EA%B3%84%ED%95%9C-%EC%9D%B4%EC%95%BC%EA%B8%B0-2%ED%8E%B8-9f76459b6b5a',
-    'b5.hl': 'ko', 'b5.target': '_blank', 'b5.newtab': '(새 탭)',
-    'b5.c.t': '에이전트 이야기라면 언제든',
-    'b5.c.l': '만드는 중인 에이전트가 있다면 들려주세요.'
-  },
-  en: {
-    'doc.title': 'Kunsang Lee — I build AI agents, and design codebases that are easy for them to work in.',
-    'ui.skip': 'Skip to content',
-    'ui.newtab': '(opens in a new tab)',
-    'ui.home': 'Kunsang Lee, back to top',
-    'ui.links': 'Contact',
-    'ui.lang': 'Language',
-    'ui.secnav': 'Sections',
-    'ui.tabs': 'Story scenes',
-    'ui.next': 'More details below',
-    'ui.copied': 'Copied · {e}',
-
-    'tab.1': 'Kunsang Lee', 'tab.2': 'A teammate agent', 'tab.3': 'Ask and find', 'tab.4': 'Day · it steps in',
-    'tab.5': 'Night · while asleep', 'tab.6': 'ai-ready', 'tab.7': 'AFA', 'tab.8': 'Contact',
-
-    's1.t': 'Kunsang Lee',
-    's1.d_h': 'I build AI agents, and design codebases that are easy for them to work in.',
-    's2.t': 'An agent that works like a teammate',
-    's2.d': 'Mention it in Slack and it digs through the codebase and database, answers with sources, and can file tickets and open pull requests. I designed it myself.',
-    's3.t': 'It gets what you mean, and remembers',
-    's3.d': 'Ask the way you\'d ask a colleague, and the model works out what you mean. Messages in the channels it listens to are stored as embeddings, so it can find related past conversations when it answers.',
-    's4.t': 'Focus stays. Answers come fast.',
-    's4.d_h': 'So the <span class="nw">go-to</span> person doesn\'t have to stop what they\'re doing, the agent takes the questions they would have answered and replies with sources. Over 15 weeks, half of all questions got a first reply within 96 seconds.',
-    's5.t_h': 'Even while the <span class="nw">go-to</span> person is asleep',
-    's5.d_h': 'Answers don\'t have to wait for the <span class="nw">go-to</span> person. Of the 39 questions asked before 9 a.m., after 7 p.m., or on weekends, half got a first reply within 99 seconds.',
-    's6.t': 'From written rules to automated checks',
-    's6.d_h': '<b>ai-ready</b>, an open-source tool I built, moves the rules that docs only recommended into checks such as lint rules and tests, wherever they can be enforced. Mistakes corrected in review that a check can catch go the same way once approved, so that comment need not be made twice.',
-    's7.t': 'Built so following the code next door is enough',
-    's7.d_h': '<b>Agent-Friendly Architecture.</b> Every external integration shares one folder layout, so a new one can follow the folder next to it, and the rules it must keep run as tests before every push.',
-    's8.t': 'Building agents too?',
-    's8.d': 'Always happy to compare notes on building agents',
-
-    'nav.b1': 'agent-colleague', 'nav.b2': '15 weeks', 'nav.b3': 'ai-ready', 'nav.b4': 'Architecture', 'nav.b5': 'Writing & contact',
-
-    'b1.k': 'Featured · agent-colleague',
-    'b1.t': 'An in-house AI agent that works in Slack',
-    'b1.l': 'Work from June to November 2026. I redesigned my first bot around TypeScript and the Claude Agent SDK. Judgement calls go to the model; deterministic decisions, such as whether an action may run, stay in code. This part covers what the agent is trusted with, what it\'s kept from doing, and how it changes code.',
-    'b1.p1.h': 'Writes wait for a person',
-    'b1.p1.d': 'Actions like filing a ticket run only after the bot posts in the thread and someone replies, and an action log keeps the same request from running twice.',
-    'b1.p2.h': 'Code changes go through review',
-    'b1.p2.d': 'Changes are built in an isolated workspace, checked by a separate read-only review session, and revised with its findings. PRs are opened only from a bot-only branch.',
-    'b1.p3.h': 'Production DB: read-only, no personal data',
-    'b1.p3.d': 'Queries run under an account that can\'t read personal-data columns, writes are refused, and heavy queries (costed from the query plan) wait for a person\'s reply.',
-
-    'b2.t': 'Fifteen weeks of use',
-    'b2.s1.n_h': '96<span class="u">s</span>', 'b2.s1.sr': '96 s',
-    'b2.s1.l': 'time it took for half of all questions to get a first reply; for the 39 asked outside work hours, 99 s',
-    'b2.s2.n_h': '<span class="u u0">about</span>30<span class="u">min a day</span>', 'b2.s2.sr': 'About 30 min a day',
-    'b2.s2.l': 'the time someone would have spent stopping their own work to answer each work question',
-    'b2.note': 'Counted by hand from Slack threads in the team\'s code-question channel, June 10 to September 22, 2026. For most of that period the first bot (before the redesign) was answering, and whether its answers were right wasn\'t measured. About 30 minutes a day is an estimate that assumes someone would have answered every question right away, at 10 minutes each, so it may run high. Part 2 shows the calculation.',
-
-    'b3.k': 'Open Source · MIT',
-    'b3.t': 'From review notes and docs to automated checks',
-    'b3.l': 'An agent can read the docs and still miss a rule, but it can\'t get past a lint rule that fails in CI. I built ai-ready, an open-source tool that works out which documented rules can move into tooling, and leaves in the docs only what can\'t, with the reason.',
-    'b3.p1.h': 'Audit',
-    'b3.p1.d_h': 'Goes through each rule in the docs and sorts it into already checked, could be checked, or can\'t be checked, citing the file behind each call.',
-    'b3.p2.h': 'Apply',
-    'b3.p2.d': 'Drafts rules only for what a person picks, in tools the team already uses such as lint or architecture tests. Existing violations are set aside so only new ones are caught.',
-    'b3.p3.h': 'Lessons',
-    'b3.p3.d': 'Gathers mistakes corrected during work and PR review comments. What a check can catch becomes a draft rule; what it can\'t becomes an anti-pattern entry with the reason. Only what a person approves, one at a time, goes in.',
-    'b3.link': 'GitHub repository',
-
-    'b4.k': '',
-    'b4.t': 'Agent-Friendly Architecture',
-    'b4.l': 'AI coding agents work from a one-line request and a few nearby files, and they copy the code closest to hand. I shaped the code structure and automated checks so the whole system still holds when they work that way. I applied this to the in-house agent, building on the Dune project doc that Lauren Tan of Cursor presented in a video.',
-    'b4.p1.h': 'Follow the folder next door',
-    'b4.p1.d': 'Every external integration lives in a feature folder with the same layout, so adding one doesn\'t mean touching session or startup code.',
-    'b4.p2.h': 'Rules live in tests',
-    'b4.p2.d': 'Boundary rules, such as feature folders not reaching environment variables or the network directly, are written as tests that run before every push.',
-    'b4.p3.h': 'Failures point to the fix',
-    'b4.p3.d': 'Each boundary test\'s failure message says where the code should go, so an agent can act on it.',
-
-    'b5.t': 'Notes from building it',
-    'b5.l': 'Part 1 starts from having to track someone down whenever I needed to check another team\'s code, and how I built an agent people could ask instead. Part 2 looks back on fifteen weeks of use and how I redesigned the agent so it could take on work such as tickets and pull requests, not just questions.',
-    'b5.p1.k': 'June\u00a02026\u00a0· Part\u00a01\u00a0· translated from the Korean post on Medium',
-    'b5.p1.t': 'Building an in-house AI agent that answers code questions across teams',
-    'b5.p2.k': 'September\u00a02026, updated October\u00a02026\u00a0· Part\u00a02\u00a0· translated from the Korean post on Medium',
-    'b5.p2.t': 'How I redesigned our in-house AI agent',
-    'b5.ko': '',
-    'b5.p1.href': '/writing/part-1/', 'b5.p2.href': '/writing/part-2/', 'b5.hl': 'en', 'b5.target': '_self', 'b5.newtab': '',
-    'b5.c.t': 'Happy to talk agents',
-    'b5.c.l': 'Building one? I\'d love to hear about it.'
-  }
-};
-/* 언어: 정적 HTML 은 한국어다. 고른 언어의 글을 사전에서 넣고 한/EN 버튼을 붙인다. site.js 를 못 받아도 돈다 */
-(function (d, h) {
-  "use strict";
-  var DICT = window.__I18N_DICT || {};
-  function all(s) { return Array.prototype.slice.call(d.querySelectorAll(s)); }
-  function pressed(L) { all(".lang button").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-lang") === L ? "true" : "false"); }); }
-  function apply(L) {
-    var T = DICT[L] || {};
-    all("[data-i18n]").forEach(function (el) { var k = el.getAttribute("data-i18n"); if (k in T) el.textContent = T[k]; });
-    all("[data-i18n-html]").forEach(function (el) { var k = el.getAttribute("data-i18n-html"); if (k in T) el.innerHTML = T[k]; });
-    all("[data-i18n-attr]").forEach(function (el) {
-      el.getAttribute("data-i18n-attr").split(";").forEach(function (pair) {
-        var i = pair.indexOf(":");
-        if (i < 0) return;
-        var a = pair.slice(0, i).trim(), k = pair.slice(i + 1).trim();
-        if (k in T) el.setAttribute(a, T[k]);
-      });
-    });
-    if (T["doc.title"]) d.title = T["doc.title"];
-    h.lang = L;
-    pressed(L);
-  }
-  function choose(L) {
-    if (L === h.lang) return;
-    apply(L);
-    try { localStorage.setItem("lang", L); } catch (e) {}
-    // 주소에 ?lang= 이 있으면 그 값도 바꿔, 새로 고쳐도 고른 언어로 열리게 한다
-    if (/[?&]lang=/.test(location.search) && history.replaceState) {
-      history.replaceState(null, "", location.pathname + location.search.replace(/([?&]lang=)(ko|en)/, "$1" + L) + location.hash);
+/* 어느 말로 보일지 먼저 정한다: 주소의 lang, 지난번에 고른 말, 브라우저 언어 순서. 영어일 때는 글을 바꿔 끼울 때까지 잠깐 가려 둔다 */
+(function () {
+  try {
+    var q = new URLSearchParams(location.search).get('lang'), s = null;
+    try { s = localStorage.getItem('home-g:lang'); } catch (e) {}
+    var ok = function (x) { return x === 'en' || x === 'ko'; };
+    var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'ko'];
+    var l = ok(q) ? q : ok(s) ? s : langs.some(function (x) { return /^ko\b/i.test(x); }) ? 'ko' : 'en';
+    window.__lang = l;
+    if (l === 'en') {
+      var d = document.documentElement;
+      d.lang = 'en'; d.classList.add('i18n-wait');
+      setTimeout(function () { d.classList.remove('i18n-wait'); }, 4000);
     }
-    var ev;
-    try { ev = new CustomEvent("fx:lang", { detail: L }); } catch (e) { ev = d.createEvent("CustomEvent"); ev.initCustomEvent("fx:lang", false, false, L); }
-    window.dispatchEvent(ev);
-  }
-  var done = false;
-  // 본문 끝의 인라인 한 줄이 HTML 을 다 읽은 즉시 부른다. DOMContentLoaded 는 defer 스크립트를 기다리므로 예비로만 둔다
-  window.__langInit = function () {
-    if (done) return;
-    done = true;
-    try {
-      if (h.lang === "en") apply("en"); else pressed("ko");
-      all(".lang button").forEach(function (b) { b.addEventListener("click", function () { choose(b.getAttribute("data-lang")); }); });
-    } finally { h.classList.remove("pre-en"); }
-  };
-})(document, document.documentElement);
+  } catch (e) {}
+})();
 </script>
-<style>
-:root{
-  --bg:#0a0807;
-  --cream:#f6ecdf;
-  --c2:rgba(246,236,223,.76);
-  --dim:rgba(246,236,223,.54);
-  --faint:rgba(246,236,223,.16);
-  --hair:rgba(246,236,223,.09);
-  --clay:#eb663d;
-  --amber:#ffa84d;
-  --peach:#ffd3a3;
-  --sans:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
-  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
-  --edge:clamp(18px,2.8vw,40px);
-  --tabs:58px;
-  --out:cubic-bezier(.16,1,.3,1);
-}
-*{box-sizing:border-box}
-html{background:var(--bg);color:var(--cream);font-family:var(--sans);-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:120px}
-html.pre-en body{visibility:hidden}
-body{margin:0;overflow-x:hidden;word-break:keep-all;overflow-wrap:break-word;line-height:1.65;font-size:16px;font-weight:450;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-tap-highlight-color:transparent}
-html:lang(en) body{word-break:normal}
-a{color:inherit}
-img{max-width:100%;height:auto}
-button{font:inherit;color:inherit}
-h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.035em;line-height:1.18;text-wrap:balance}
-html:lang(en) h1,html:lang(en) h2,html:lang(en) h3{letter-spacing:-.025em}
-p,ul,ol{margin:0}
-::selection{background:rgba(255,168,77,.32);color:#fff}
-:focus-visible{outline:1px solid rgba(246,236,223,.7);outline-offset:3px;border-radius:6px}
-.nw{white-space:nowrap}
-.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
-.skip{position:fixed;left:12px;top:-80px;z-index:90;padding:12px 16px;border-radius:10px;background:var(--cream);color:var(--bg);font-weight:700;text-decoration:none}
-.skip:focus{top:12px}
-html:not(.js) .js-only{display:none!important}
-html:not(.fx) .fx-only{display:none!important}
-.fx .nofx-only{display:none!important}
-em{font-style:normal}
-.arw{width:11px;height:11px;flex:none;opacity:.8}
-
-/* 무대 */
-#gl{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100lvh;display:none;z-index:0}
-.fx #gl{display:block}
-/* 입자로 읽히지 않는 작은 표시(이목구비·말풍선 속 줄·글리프)를 그리는 선명한 층 */
-#ov{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100lvh;display:none;z-index:1;pointer-events:none}
-.fx #ov{display:block}
-
-/* 머리: 왼쪽 위 이름과 연락처, 오른쪽 위 언어 전환 */
-.top{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:clamp(14px,3vh,28px) var(--edge) 12px;pointer-events:none;transition:background-color .5s}
-.top a,.top nav,.top button{pointer-events:auto}
-.brand{display:flex;flex-direction:column;gap:4px;min-width:0;text-shadow:0 0 14px rgba(10,8,7,.9),0 0 3px rgba(10,8,7,.9)}
-.mark{align-self:flex-start;font-size:15px;font-weight:800;letter-spacing:-.01em;text-decoration:none;color:var(--cream);min-height:28px;display:inline-flex;align-items:center}
-.links{display:flex;flex-wrap:wrap;gap:0;margin:0 0 0 -8px;padding:0;list-style:none}
-.links a,.links button{appearance:none;-webkit-appearance:none;background:none;border:0;margin:0;cursor:pointer;display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.03em;color:var(--dim);text-decoration:none;transition:color .25s,background-color .25s}
-.links .em-short{display:none}
-@media (max-width:400px){.links a,.links button{padding:0 5px}.links{margin-left:-5px}}
-@media (max-width:356px){.links .em-full{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.links .em-short{display:inline}}
-.links a:hover,.links button:hover{color:var(--cream);background:rgba(246,236,223,.06)}
-.lang{display:flex;align-items:center;gap:0;margin:-4px -8px 0 0;text-shadow:0 0 12px rgba(10,8,7,.9)}
-.lang button{appearance:none;-webkit-appearance:none;background:none;border:0;margin:0;cursor:pointer;min-width:40px;min-height:40px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:.04em;color:var(--dim);transition:color .25s,background-color .25s}
-.lang button:hover{color:var(--cream)}
-.lang button[aria-pressed="true"]{color:var(--cream);background:rgba(246,236,223,.09)}
-.lang i{font-style:normal;color:var(--faint);font-size:12px}
-.secnav{display:none;margin-left:auto}
-.secnav ul{display:flex;margin:0;padding:0;list-style:none}
-.secnav a{display:inline-flex;align-items:center;min-height:36px;padding:0 11px;font-size:12.5px;font-weight:650;letter-spacing:.04em;color:var(--dim);text-decoration:none;transition:color .2s}
-.secnav a:hover{color:var(--cream)}
-.in-sec .top{padding-bottom:18px;background:linear-gradient(180deg,rgba(10,8,7,1),rgba(10,8,7,1) calc(100% - 16px),rgba(10,8,7,0))}
-.fx .top::before{content:"";position:absolute;left:0;right:0;top:0;bottom:-26px;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(10,8,7,.8),rgba(10,8,7,.56) 55%,rgba(10,8,7,0));transition:opacity .5s}
-.fx.in-sec .top::before{opacity:0}
-html:not(.fx) .top{position:absolute}
-@media (min-width:1180px){.in-sec .secnav{display:block}}
-@media (max-width:640px){
-  html{scroll-padding-top:120px}
-  .top{display:grid;grid-template-columns:1fr auto;column-gap:12px;row-gap:0;align-items:center}
-  .brand{display:contents}
-  .mark{grid-column:1;grid-row:1}
-  .lang{grid-column:2;grid-row:1;margin:0 -8px 0 0}
-  .links{grid-column:1/3;grid-row:2;flex-wrap:nowrap}
-  .secnav{display:none!important}
-}
-
-/* 장면 칸: 입자 없이 읽는 기본 배치 */
-.story{position:relative;z-index:2}
-.scene{position:relative;padding:clamp(100px,14vw,150px) var(--edge) clamp(56px,8vw,90px);border-bottom:1px solid var(--hair)}
-.cap{max-width:780px;margin:0 auto;text-align:center}
-.line{font-size:clamp(26px,3.4vw,42px);font-weight:800;letter-spacing:-.035em;line-height:1.22;color:var(--cream)}
-.cap .sub{margin:14px auto 0;max-width:62ch;font-size:clamp(14.5px,1.15vw,16px);line-height:1.7;color:var(--c2)}
-.cap .sub b,.cap .lede b{font-weight:750;color:var(--cream)}
-.wm{font-size:clamp(64px,13vw,190px);font-weight:800;letter-spacing:-.045em;line-height:1;color:var(--peach)}
-.s1 .lede{margin-top:20px;font-size:clamp(16px,1.5vw,20px);font-weight:600;line-height:1.55;color:var(--c2)}
-.s1{min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center}
-.sig{margin:22px auto 0;font-size:22px;font-weight:760;letter-spacing:-.03em;color:var(--peach)}
-.cta{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:20px 0 0;padding:0;list-style:none}
-.btn{appearance:none;-webkit-appearance:none;margin:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:0 19px;border-radius:999px;font-size:14px;font-weight:700;letter-spacing:.01em;text-decoration:none;border:1px solid var(--faint);color:var(--cream);background:rgba(10,8,7,.35);transition:border-color .25s,background-color .25s,color .25s}
-.btn:hover{border-color:rgba(246,236,223,.5);background:rgba(246,236,223,.07)}
-.next{display:inline-flex;align-items:center;gap:8px;min-height:40px;margin-top:12px;font-size:12.5px;font-weight:600;letter-spacing:.03em;color:var(--dim);text-decoration:none}
-.next:hover{color:var(--cream)}
-
-/* 장면 칸: 입자와 함께 보는 배치. 칸은 스크롤 길이만 만들고 글은 아래에 고정해 바꿔 끼운다 */
-.fx .scene{height:calc(var(--len) * 100vh);height:calc(var(--len) * 100svh);min-height:0;padding:0;border:0;display:block}
-.fx .cap{position:fixed;left:50%;bottom:calc(var(--tabs) + 8px + env(safe-area-inset-bottom));z-index:3;width:min(780px,calc(100% - 2 * var(--edge)));margin:0;opacity:0;transform:translate(-50%,14px);pointer-events:none;transition:opacity .45s var(--out),transform .7s var(--out);text-shadow:0 0 18px rgba(10,8,7,.95),0 0 4px rgba(10,8,7,.9)}
-.fx .cap.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;transition:opacity .9s var(--out) .25s,transform 1.1s var(--out) .25s}
-/* 지금 장면이 아닌 문구의 링크는 보이지 않으니 키보드 순서에서 뺀다(입자 화면이 뜨기 전에도). 문구의 글은 화면 읽기 프로그램에 남는다 */
-.fx .cap .cta,.fx .cap .next{visibility:hidden;transition:visibility 0s .45s}
-.fx .cap.on .cta,.fx .cap.on .next{visibility:visible;transition-delay:0s}
-.fx .line{font-size:clamp(23px,2.35vw,34px);line-height:1.2}
-.fx .cap .sub{margin-top:10px;font-size:clamp(13.5px,1.02vw,15px);line-height:1.62}
-.fx .wm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.fx .s1 .lede{margin-top:0;font-size:clamp(15px,1.3vw,18px)}
-.fx .cap .btn{text-shadow:none}
-.fx .cap::before{content:"";position:absolute;inset:-34px -70px -18px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(10,8,7,.66),rgba(10,8,7,.4) 55%,rgba(10,8,7,0))}
-/* 장면 8: 큰 글자는 그림과 함께 나온다. 입자로 모인 이름은 글 위 빈 곳에 선다 */
-.fx .sig{height:12px;margin:6px auto 0}
-.fx .s8 .cta{margin-top:4px}
-.fx .s8 .next{margin-top:6px}
-/* 장면 8 은 글 뒤 어둠막을 두지 않는다. 연락처 링크를 두른 입자 테두리가 막에 덮여 흐려지기 때문이다. 글 뒤 입자는 셰이더가 이미 흐리게 가린다 */
-.fx .s8 .cap::before{display:none}
-@media (max-width:640px){
-  .fx .line{font-size:22px}
-  .fx .cap .sub{font-size:13.5px;line-height:1.58;margin-top:8px}
-  html:lang(en).fx .cap .sub{font-size:13px}
-  .fx .cap .btn{min-height:42px;padding:0 12px;font-size:12.5px;gap:5px}
-  .fx .s8 .cta{gap:6px;flex-wrap:wrap}
-  .fx .s8 .cta li:first-child{flex:0 0 100%;display:flex;justify-content:center}
-}
-
-/* 장면 번호 탭: 넓으면 이름, 좁으면 번호만 */
-.tabs{position:fixed;left:50%;bottom:env(safe-area-inset-bottom);transform:translateX(-50%);z-index:6;display:none;width:max-content;max-width:calc(100vw - 4px);transition:opacity .5s var(--out)}
-.fx .tabs{display:flex}
-.in-sec .tabs{opacity:0;pointer-events:none}
-.tabs button{appearance:none;-webkit-appearance:none;background:none;border:0;margin:0;color:var(--dim);font:inherit;font-size:11.5px;font-weight:650;letter-spacing:.06em;padding:14px 11px 20px;min-height:48px;min-width:38px;cursor:pointer;position:relative;display:flex;align-items:baseline;justify-content:center;gap:7px;white-space:nowrap;transition:color .35s}
-.tabs .n{font:500 10px/1 var(--mono);letter-spacing:.04em;opacity:.85}
-.tabs .bar{position:absolute;left:11px;right:11px;bottom:12px;height:1px;background:var(--faint);overflow:hidden}
-.tabs .bar i{position:absolute;inset:0;background:var(--cream);transform-origin:0 50%;transform:scaleX(0)}
-.tabs button[aria-current="step"],.tabs button:hover{color:var(--cream)}
-.tabs button:focus-visible{outline:1px solid rgba(246,236,223,.55);outline-offset:-5px;border-radius:6px}
-@media (max-width:1179px){
-  .tabs button{padding:14px 8px 20px;gap:0;flex:0 1 auto;width:38px;min-width:30px}
-  .tabs .t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  .tabs .bar{left:8px;right:8px}
-  .tabs button[aria-current="step"]{flex:0 0 auto;width:auto}
-  .tabs button[aria-current="step"] .t{position:static;width:auto;height:auto;overflow:visible;clip-path:none;margin-left:6px}
-}
-@media (max-width:400px){.tabs button{width:36px;padding-left:6px;padding-right:6px}.tabs .bar{left:6px;right:6px}.tabs button[aria-current="step"] .t{letter-spacing:.03em}}
-/* 360보다 좁으면 이름이 들어갈 자리가 없어 번호만 둔다(이름은 화면 읽기 프로그램에 그대로 남는다) */
-@media (max-width:359px){
-  .tabs button[aria-current="step"]{flex:0 1 auto;width:36px}
-  .tabs button[aria-current="step"] .t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
-}
-.still .cap,.still .cap.on,.still .cap .cta,.still .cap .next{transition:none}
-
-.shade{position:fixed;left:0;right:0;bottom:0;height:40vh;z-index:1;pointer-events:none;display:none;background:linear-gradient(180deg,rgba(10,8,7,0),rgba(10,8,7,.5) 55%,rgba(10,8,7,.74));transition:opacity .6s var(--out)}
-.fx .shade{display:block}
-.in-sec .shade,.at-end .shade{opacity:0}
-
-/* 이야기 뒤 본문 */
-.after{position:relative;z-index:3;background:linear-gradient(180deg,rgba(10,8,7,0) 0,rgba(10,8,7,.8) 40vh,rgba(10,8,7,.9) 100%)}
-html:not(.fx) .after{background:none}
-/* the last scene's caption is fixed at the bottom; this space keeps the first reading text below it until the page leaves the scenes */
-.fx .after::before{content:"";display:block;height:max(0px,calc(50vh - 40px - clamp(140px,26vh,240px)))}
-@media (max-width:640px){.fx .after::before{height:max(0px,calc(50vh - 170px))}}
-/* while the last scene is on, its caption stays above the reading part's dark gradient */
-.fx.at-end .story{z-index:4}
-.wrap{width:100%;max-width:1160px;margin:0 auto;padding:0 var(--edge)}
-.sec{padding:clamp(80px,10vw,140px) 0 clamp(20px,3vw,40px)}
-.sec:first-child{padding-top:clamp(140px,26vh,240px)}
-@media (max-width:640px){.sec:first-child{padding-top:130px}}
-.kicker{margin:0 0 18px;display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;font-size:11.5px;font-weight:650;letter-spacing:.14em;color:var(--dim)}
-.kicker b{font:500 11px/1 var(--mono);letter-spacing:.06em;color:var(--amber)}
-.kicker::after{content:"";flex:0 0 28px;height:1px;background:var(--faint)}
-.sec h2{font-size:clamp(28px,4vw,50px);color:var(--cream);max-width:24ch}
-html:lang(en) .sec h2{max-width:26ch}
-.lead{margin-top:18px;font-size:clamp(16px,1.3vw,18.5px);line-height:1.78;color:var(--c2);max-width:62ch}
-.sub-h{margin:clamp(34px,4.6vw,56px) 0 0;font-size:11.5px;font-weight:650;letter-spacing:.14em;color:var(--dim)}
-.points{margin:14px 0 0;padding:0;list-style:none;border-top:1px solid var(--hair)}
-.pt3{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:26px 0;border-bottom:1px solid var(--hair)}
-.pt-n{font:500 11.5px/1.8 var(--mono);letter-spacing:.06em;color:var(--amber)}
-.pt3 h3{font-size:clamp(20px,2.2vw,27px);color:var(--cream)}
-.pt3 p{font-size:clamp(15px,1.15vw,16.5px);line-height:1.8;color:var(--c2);max-width:62ch}
-@media (min-width:900px){.pt3{grid-template-columns:72px minmax(0,1fr) minmax(0,1.25fr);gap:28px;align-items:baseline}.pt3 .pt-n{align-self:start;line-height:calc(clamp(20px,2.2vw,27px) * 1.18)}}
-
-/* 15주 기록 */
-.stats{margin:clamp(34px,5vw,60px) 0 0;padding:0;list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:30px}
-.st{min-width:0}
-.st-n{display:flex;align-items:baseline;white-space:nowrap;font-size:clamp(56px,9vw,104px);font-weight:820;letter-spacing:-.05em;line-height:.95;font-variant-numeric:tabular-nums;color:var(--cream)}
-.st-n .u{font-size:.32em;font-weight:700;letter-spacing:-.01em;margin:0 .22em 0 .08em;color:var(--amber)}
-.st-n .u:last-child{margin-right:0}
-.st-n .u0{margin-left:0;margin-right:.3em}
-.st-l{margin-top:12px;padding-top:12px;border-top:1px solid var(--hair);font-size:14px;font-weight:600;color:var(--c2);line-height:1.55;max-width:34ch}
-.note{margin-top:clamp(30px,4vw,44px);max-width:76ch;font-size:13.5px;line-height:1.85;color:var(--dim)}
-@media (min-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 40px}.st-l{max-width:40ch}}
-
-/* ai-ready */
-.repo{display:inline-flex;align-items:center;gap:10px;margin-top:26px;min-height:46px;padding:0 18px;border-radius:999px;border:1px solid var(--faint);text-decoration:none;font-size:14px;font-weight:700;color:var(--cream);transition:border-color .25s,background-color .25s}
-.repo:hover{border-color:rgba(246,236,223,.5);background:rgba(246,236,223,.06)}
-.repo code{font:500 12px/1 var(--mono);letter-spacing:.02em;color:var(--dim)}
-.repo .arw{width:13px;height:13px}
-
-/* 글 · 연결 */
-.series{margin-top:18px;font-size:clamp(15px,1.2vw,17px);line-height:1.8;color:var(--c2);max-width:66ch}
-.rows-l{margin:clamp(26px,4vw,42px) 0 0;padding:0;list-style:none;border-top:1px solid var(--hair)}
-.rowk{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px 18px;align-items:center;padding:24px 0;border-bottom:1px solid var(--hair);text-decoration:none;transition:padding .45s var(--out)}
-.rowk:hover{padding-left:10px}
-/* the kind lines keep each part together (no-break spaces in the text) and wrap only after a dot */
-.rowk .kind{grid-column:1;font-size:11.5px;font-weight:650;letter-spacing:.08em;color:var(--dim)}
-.rowk h3{grid-column:1;font-size:clamp(19px,2.1vw,26px);color:var(--cream)}
-.rowk .ko{display:inline-block;margin-left:10px;padding:2px 8px;border:1px solid var(--faint);border-radius:999px;font-size:11px;font-weight:650;letter-spacing:.06em;color:var(--dim);vertical-align:.25em}
-.rowk .ko:empty{display:none}
-html:not([lang="en"]) .pf-en{display:none}
-.rowk .arr{grid-column:2;grid-row:1 / span 2;width:42px;height:42px;border-radius:50%;border:1px solid var(--faint);display:grid;place-items:center;transition:transform .45s var(--out),background-color .3s,color .3s,border-color .3s}
-.rowk:hover .arr{transform:translateX(4px);background:var(--cream);color:var(--bg);border-color:var(--cream)}
-.rowk .arr svg{width:17px;height:17px}
-.reach{margin-top:clamp(64px,8vw,110px);padding-top:clamp(34px,4vw,48px);border-top:1px solid var(--hair)}
-.reach h3{font-size:clamp(30px,5vw,64px);letter-spacing:-.045em;color:var(--cream)}
-.reach p{margin-top:14px;font-size:clamp(15px,1.2vw,17px);line-height:1.75;color:var(--c2)}
-.reach .cta{justify-content:flex-start;margin-top:24px}
-#writing{padding-bottom:clamp(90px,12vw,150px)}
-
-.toast{position:fixed;left:50%;top:calc(clamp(14px,3vh,28px) + 92px);z-index:40;margin:0;padding:9px 16px;border-radius:999px;border:1px solid var(--faint);background:rgba(16,13,11,.92);color:var(--cream);font-size:13px;font-weight:600;letter-spacing:.01em;white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,-6px);transition:opacity .25s,transform .25s}
-.toast.on{opacity:1;transform:translate(-50%,0)}
-
-/* 나타나기 */
-.rvjs .rv{opacity:0;transform:translateY(24px);transition:opacity 1s var(--out),transform 1.2s var(--out)}
-.rvjs .rv.in{opacity:1;transform:none}
-.rvjs .rv.d1{transition-delay:.08s}.rvjs .rv.d2{transition-delay:.16s}.rvjs .rv.d3{transition-delay:.24s}
-@media (prefers-reduced-motion:reduce){.rvjs .rv{opacity:1;transform:none;transition:none}*{scroll-behavior:auto!important}}
-
-#fps{position:fixed;right:12px;top:110px;z-index:30;font:11px/1.45 ui-monospace,Menlo,monospace;color:#f6ecdf;pointer-events:none;white-space:pre;text-shadow:0 0 4px #000}
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;600;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
-<a class="skip" href="#work" data-i18n="ui.skip">본문으로 건너뛰기</a>
 <canvas id="gl" aria-hidden="true"></canvas>
-<canvas id="ov" aria-hidden="true"></canvas>
+<div id="veil" aria-hidden="true"></div>
 
-<header class="top" id="top-bar">
-  <div class="brand">
-    <a class="mark" href="#top" aria-label="Kunsang Lee, 맨 위로" data-i18n-attr="aria-label:ui.home">Kunsang Lee</a>
-    <ul class="links" aria-label="연락처" data-i18n-attr="aria-label:ui.links">
-      <li><button type="button" class="copy" data-copy="gosmdochee@gmail.com"><span class="em-full">gosmdochee@gmail.com</span> <span class="em-short">Email</span></button></li>
-      <li><a href="https://www.linkedin.com/in/kunsanglee" target="_blank" rel="noopener noreferrer">LinkedIn<span class="sr" data-i18n="ui.newtab">(새 탭)</span></a></li>
-      <li><a href="https://github.com/kunsanglee" target="_blank" rel="noopener noreferrer">GitHub<span class="sr" data-i18n="ui.newtab">(새 탭)</span></a></li>
-      <li><a href="https://medium.com/@gosmdochee" target="_blank" rel="noopener noreferrer">Medium<span class="sr" data-i18n="ui.newtab">(새 탭)</span></a></li>
-    </ul>
-  </div>
-  <nav class="secnav" aria-label="본문 구역" data-i18n-attr="aria-label:ui.secnav">
-    <ul>
-      <li><a href="#work" data-i18n="nav.b1">agent-colleague</a></li>
-      <li><a href="#record" data-i18n="nav.b2">15주 기록</a></li>
-      <li><a href="#ai-ready" data-i18n="nav.b3">ai-ready</a></li>
-      <li><a href="#afa" data-i18n="nav.b4">코드 구조</a></li>
-      <li><a href="#writing" data-i18n="nav.b5">글과 연결</a></li>
-    </ul>
-  </nav>
-  <div class="lang js-only" role="group" aria-label="언어" data-i18n-attr="aria-label:ui.lang">
-    <button type="button" data-lang="ko" lang="ko" aria-label="한국어" aria-pressed="true">한</button>
-    <i aria-hidden="true">/</i>
-    <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+<header class="hud">
+  <div class="hud-btns">
+    <button type="button" id="btn-sound" class="hud-btn" hidden>소리 켜기</button>
+    <button type="button" id="btn-mode" class="hud-btn" hidden>글로 읽기</button>
+    <button type="button" id="btn-lang" class="hud-btn plain" hidden lang="en" aria-label="Switch to English">EN</button>
   </div>
 </header>
+<nav class="chapters" aria-label="장면" data-t-label="ui.scenes" hidden></nav>
+<span class="hud-grip" aria-hidden="true"></span>
 
-<main id="main">
-<div class="story" id="top">
+<main id="story">
+<!--
+  대목(.beat)의 data-at 은 그 글이 나오고 들어가는 때, data-rest 는 머무는 구간이다(js/director.js).
+  data-n0 은 구도를 잡은 화면(한국어, 390×844)에서 그 글의 윗선부터 화면 바닥까지의 높이(px)다.
+  다른 말로 바꿔 글이 더 길어지면 좁은 화면에서 이 값과의 차이만큼 그림을 물린다. 한국어 글을 고치면 다시 잰다.
+-->
 
-  <section class="scene s1" data-s="0" style="--len:0.8" aria-labelledby="name">
-    <div class="cap on">
-      <h1 class="wm" id="name">Kunsang Lee</h1>
-      <p class="lede" data-i18n-html="s1.d_h"><b>이건상</b> · AI 에이전트를 만들고, 그 에이전트가 일하기 좋은 코드 구조를 설계합니다</p>
+<!-- ───────────── 표지 ───────────── -->
+<section class="scene" id="cover" data-len="1.3" data-chapter="처음">
+  <div class="stage">
+    <h1 class="title"><span class="t-ink" data-t="cv.t1">말뜻은 모델이,</span> <span class="t-red" data-t="cv.t2">실행 여부는 코드가</span></h1>
+    <div class="beat bl" data-at="0 0 .42 .6" data-rest="0 .28 9" data-n0="89">
+      <p class="k" data-t="cv.k">이건상 · 백엔드 개발자</p>
+      <p class="l" data-t="cv.l">사내 AI 에이전트를 설계하고 운영한 이야기</p>
+      <!-- 넘기는 법 안내. 넓은 화면에서는 오른쪽 아래, 좁은 화면에서는 작은 제목 줄의 오른쪽 끝에 놓인다 -->
+      <div class="hint xp-only" aria-hidden="true"><span class="hint-line"></span><span class="k hint-fine" data-t="cv.hint">스크롤 · 클릭 · Space</span><span class="k hint-coarse" data-t="cv.hintTouch">탭 · 밀기</span></div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section class="scene s2" data-s="1" style="--len:1.2" aria-labelledby="s2-t">
-    <div class="cap">
-      <h2 class="line" id="s2-t" data-i18n="s2.t">동료와 같은 에이전트</h2>
-      <p class="sub" data-i18n="s2.d">Slack 에서 부르면 코드베이스와 데이터베이스를 조회해 근거와 함께 답하고, 티켓과 PR 까지 맡도록 직접 설계했습니다</p>
+<!-- ───────────── 기다림 ───────────── -->
+<section class="scene" id="wait" data-len="4.8" data-chapter="답을 아는 사람이 그 자리에 있어야">
+  <div class="stage">
+    <div class="beat cl" data-at=".115 .15 .205 .235" data-n0="114">
+      <p class="l" data-t="w.3b">8월 중순 일요일 새벽 1시 반에 운영 데이터를 확인해 달라는 요청이 Slack 에 올라왔고, 사내 AI 에이전트가 1분이 안 돼 첫 답을 달았어요.</p>
     </div>
-  </section>
-
-  <section class="scene s3" data-s="2" style="--len:2.0" aria-labelledby="s3-t">
-    <div class="cap">
-      <h2 class="line" id="s3-t" data-i18n="s3.t">말뜻을 알아듣고 기억하는 에이전트</h2>
-      <p class="sub" data-i18n="s3.d">평소 말투로 물어도 모델이 뜻을 읽습니다. 에이전트가 듣는 채널의 글을 임베딩으로 쌓아 두고, 필요할 때 뜻이 가까운 지난 대화를 찾아 답에 씁니다</p>
+    <div class="beat cl" data-at=".235 .27 .40 .44" data-n0="114">
+      <p class="l" data-t="w.1">저는 회사에서 백엔드 개발자로 일했고, 다른 파트에서 오는 확인 질문을 받던 사람 중 하나였어요.</p>
     </div>
-  </section>
-
-  <section class="scene s4" data-s="3" style="--len:1.3" aria-labelledby="s4-t">
-    <div class="cap">
-      <h2 class="line" id="s4-t" data-i18n="s4.t">집중은 그대로, 답은 바로</h2>
-      <p class="sub" data-i18n-html="s4.d_h">담당자가 하던 일을 멈추지 않아도 되도록, 그 사람이 답했을 질문을 에이전트가 먼저 받아 근거와 함께 답하게 했습니다. 15주 동안 질문 절반은 96초 안에 첫 답을 받았습니다</p>
+    <div class="beat cl" data-at=".44 .49 .62 .66" data-n0="195">
+      <p class="p" data-t="w.2a">그런 질문은 답을 아는 사람이 그 자리에 있어야 답이 왔어요.</p>
+      <p class="h" data-t="w.2b">그 사람이 회의 중이거나 자리를 비웠거나 퇴근해 잠들었으면, 묻는 사람은 기다려야 했습니다.</p>
     </div>
-  </section>
-
-  <section class="scene s5" data-s="4" style="--len:1.6" aria-labelledby="s5-t">
-    <div class="cap">
-      <h2 class="line" id="s5-t" data-i18n-html="s5.t_h">담당자가 잠든 시간에도</h2>
-      <p class="sub" data-i18n-html="s5.d_h">담당자를 기다리지 않아도 답을 받을 수 있게 했습니다. 근무 시간 밖에 올라온 질문 39건도 절반은 99초 안에 첫 답이 달렸습니다</p>
+    <div class="beat cl pool" data-at=".66 .71 .97 1" data-n0="246">
+      <p class="p" data-t="w.4a">그래서 그런 질문에 Slack 으로 답하는 에이전트를 만들어 팀의 코드 질문 채널에 두고, 15주 동안 지켜봤어요.</p>
+      <p class="n"><span data-count="235" data-count-at=".70 .95">235</span><small data-t="u.thr">건</small></p>
+      <p class="k" data-t="w.4k">에이전트가 답한 스레드</p>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section class="scene s6" data-s="5" style="--len:2.25" aria-labelledby="s6-t">
-    <div class="cap">
-      <h2 class="line" id="s6-t" data-i18n="s6.t">문서로 권하던 규칙을 검사로</h2>
-      <p class="sub" data-i18n-html="s6.d_h">직접 만든 오픈소스 도구 <b>ai-ready</b> 는 문서로만 권하던 규칙 가운데 막을 수 있는 것을 lint·테스트 같은 검사로 옮깁니다. 리뷰에서 바로잡은 실수도 막을 수 있으면 승인을 거쳐 검사로 옮겨, 같은 지적을 두 번 하지 않아도 됩니다</p>
+<!-- ───────────── 세어 보기 ───────────── -->
+<section class="scene" id="count" data-len="6.4" data-chapter="석 달 동안 얼마나 쓰였는지">
+  <div class="stage">
+    <div class="beat cl" data-at=".11 .14 .205 .225" data-n0="147">
+      <p class="k" data-t="c.1k">석 달 동안 얼마나 쓰였는지 세어 봤어요</p>
+      <p class="l" data-t="c.1l">6월 중순부터 9월 하순까지 15주 동안, 팀의 코드 질문 채널에서 에이전트가 답한 스레드를 Slack 에서 직접 셌어요.</p>
     </div>
-  </section>
-
-  <section class="scene s7" data-s="6" style="--len:2.0" aria-labelledby="s7-t">
-    <div class="cap">
-      <h2 class="line" id="s7-t" data-i18n="s7.t">옆 코드만 따라 해도 맞도록</h2>
-      <p class="sub" data-i18n-html="s7.d_h"><b>Agent-Friendly Architecture.</b> 외부 연동마다 같은 틀의 기능 폴더를 두어 옆 폴더를 따라 만들면 되게 했고, 지켜야 할 규칙은 테스트로 옮겨 push 전에 검사합니다</p>
+    <div class="beat cl" data-at=".225 .25 .345 .37" data-n0="250">
+      <p class="n">216<small data-t="u.thr">건</small></p>
+      <p class="l" data-t="c.2l">그동안 에이전트가 답한 스레드는 235건이고, 그 가운데 216건은 동료 11명이 물은 것이었어요.</p>
+      <p class="p" data-t="c.2p">동료 11명이 물은 216건 가운데 58%는 기획 등 개발자가 아닌 직군에서 나왔어요.</p>
     </div>
-  </section>
-
-  <section class="scene s8" data-s="7" style="--len:0.9" aria-labelledby="s8-t">
-    <div class="cap">
-      <h2 class="line" id="s8-t" data-i18n="s8.t">에이전트를 만들고 계신가요?</h2>
-      <p class="sub" data-i18n="s8.d">만들면서 겪은 일을 나누고 싶습니다</p>
-      <p class="sig" aria-hidden="true"><span class="nofx-only">Kunsang Lee</span></p>
-      <ul class="cta" aria-label="연락처" data-i18n-attr="aria-label:ui.links">
-        <li><button type="button" class="btn copy" data-copy="gosmdochee@gmail.com">gosmdochee@gmail.com</button></li>
-        <li><a class="btn" href="https://www.linkedin.com/in/kunsanglee" target="_blank" rel="noopener noreferrer">LinkedIn<span class="sr" data-i18n="ui.newtab">(새 탭)</span></a></li>
-        <li><a class="btn" href="https://github.com/kunsanglee" target="_blank" rel="noopener noreferrer">GitHub<span class="sr" data-i18n="ui.newtab">(새 탭)</span></a></li>
-        <li><a class="btn" href="https://medium.com/@gosmdochee" target="_blank" rel="noopener noreferrer">Medium<span class="sr" data-i18n="ui.newtab">(새 탭)</span></a></li>
+    <div class="beat cl" data-at=".37 .40 .52 .55" data-n0="399">
+      <p class="n">78<small data-t="u.thr">건</small></p>
+      <p class="l" data-t="c.3l">235건 가운데 78건은 다른 파트의 코드를 묻는 질문이었고, 질문 유형은 크게 세 가지로 모였어요.</p>
+      <ul class="p list">
+        <li data-t="c.3a">운영 데이터의 실제 수치를 확인하는 질문</li>
+        <li data-t="c.3b">탈퇴나 차단 같은 정책이 데이터에 어떻게 반영되는지 묻는 질문</li>
+        <li data-t="c.3c">특정 화면이 어떤 API 를 어떤 조건으로 부르는지 묻는 질문</li>
       </ul>
-      <a class="next" href="#work"><span data-i18n="ui.next">아래에 자세한 내용이 이어집니다</span><span aria-hidden="true">↓</span></a>
+      <p class="p" data-t="c.3p">제가 기대한 “파트 경계를 넘는 확인”은 개발자보다 기획 쪽에서 먼저 많이 쓰였어요.</p>
     </div>
-  </section>
-
-</div>
-
-<nav class="tabs" id="tabs" aria-label="이야기 장면" data-i18n-attr="aria-label:ui.tabs">
-  <button type="button" data-i="0" aria-current="step"><span class="n">01</span><span class="t" data-i18n="tab.1">Kunsang Lee</span><span class="bar"><i></i></span></button>
-  <button type="button" data-i="1"><span class="n">02</span><span class="t" data-i18n="tab.2">동료 같은 에이전트</span><span class="bar"><i></i></span></button>
-  <button type="button" data-i="2"><span class="n">03</span><span class="t" data-i18n="tab.3">묻고 찾아 답하기</span><span class="bar"><i></i></span></button>
-  <button type="button" data-i="3"><span class="n">04</span><span class="t" data-i18n="tab.4">낮 · 대신 답변하기</span><span class="bar"><i></i></span></button>
-  <button type="button" data-i="4"><span class="n">05</span><span class="t" data-i18n="tab.5">밤 · 잠든 시간에도</span><span class="bar"><i></i></span></button>
-  <button type="button" data-i="5"><span class="n">06</span><span class="t" data-i18n="tab.6">ai-ready</span><span class="bar"><i></i></span></button>
-  <button type="button" data-i="6"><span class="n">07</span><span class="t" data-i18n="tab.7">AFA</span><span class="bar"><i></i></span></button>
-  <button type="button" data-i="7"><span class="n">08</span><span class="t" data-i18n="tab.8">Contact</span><span class="bar"><i></i></span></button>
-</nav>
-
-<div class="after">
-<section class="sec" id="work" aria-labelledby="work-title">
-  <div class="wrap">
-    <p class="kicker rv"><b>01</b><span data-i18n="b1.k">대표 작업 · agent-colleague</span></p>
-    <h2 id="work-title" class="rv" data-i18n="b1.t">Slack 에서 일하는 사내 AI 에이전트</h2>
-    <p class="lead rv d1" data-i18n="b1.l">2026년 6월부터 11월까지 맡은 작업입니다. 처음 만든 봇을 TypeScript 와 Claude Agent SDK 로 다시 설계했습니다. 비결정론적인 판단은 모델에, 실행해도 되는지 같은 결정론적인 판단은 코드에 맡겼습니다. 여기서는 에이전트에게 무엇을 맡기고 무엇을 막았는지, 코드를 어떻게 고치게 했는지를 적었습니다.</p>
-    <ol class="points">
-      <li class="pt3 rv"><span class="pt-n" aria-hidden="true">01</span><h3 data-i18n="b1.p1.h">쓰기는 사람이 답한 뒤에</h3><p data-i18n="b1.p1.d">티켓 생성 같은 쓰기 도구는 봇이 스레드에 글을 올린 뒤 사람이 답했을 때만 실행되고, 실행 기록을 확인해 같은 요청을 두 번 실행하지 않습니다.</p></li>
-      <li class="pt3 rv"><span class="pt-n" aria-hidden="true">02</span><h3 data-i18n="b1.p2.h">고친 코드는 리뷰를 거쳐서</h3><p data-i18n="b1.p2.d">격리된 작업 공간에서 구현하고, 수정 권한이 없는 별도 리뷰 세션이 찾은 문제를 반영한 뒤 봇 전용 브랜치에서만 PR 을 엽니다.</p></li>
-      <li class="pt3 rv"><span class="pt-n" aria-hidden="true">03</span><h3 data-i18n="b1.p3.h">운영 DB 는 읽기만, 개인정보는 빼고</h3><p data-i18n="b1.p3.d">개인정보 컬럼을 읽지 못하는 계정으로만 조회하고, 쓰기는 거부하며, 실행 계획으로 비용을 재서 무거운 조회는 사람이 답한 뒤에 실행합니다.</p></li>
-    </ol>
+    <div class="beat cl" data-at=".55 .58 .71 .74" data-n0="150">
+      <p class="l" data-t="c.4l">235건 전체로 보면 첫 답까지 걸린 시간의 중앙값은 96초였고, 근무 시간 밖에 올라온 질문에도 중앙값 99초 만에 답이 왔어요.</p>
+      <p class="p" data-t="c.4p">답에는 근거로 본 파일 경로가 붙었어요.</p>
+    </div>
+    <p class="tag n2" data-anchor="ring96" data-at=".57 .60 .71 .74">96<small data-t="u.sec">초</small><span class="k" data-t="c.r96">235건 전체</span></p>
+    <p class="tag n2" data-anchor="ring99" data-at=".59 .62 .71 .74">99<small data-t="u.sec">초</small><span class="k" data-t="c.r99">근무 시간 밖</span></p>
+    <div class="beat cl" data-at=".74 .77 .89 .92" data-n0="264">
+      <p class="n"><small data-t="u.about">약</small>38<small data-t="u.hours">시간</small></p>
+      <p class="p" data-t="c.5p">명령어나 잡담 같은 기타 9건을 뺀 226건 모두 개발자가 받자마자 답했다고 가정하고, 건당 시간은 처리 5분과 복귀 5분을 더해 약 10분으로 잡았어요. 226건에 10분을 곱하면 약 38시간, 근무일로는 약 5일이에요.</p>
+      <p class="note" data-t="c.5n">이 숫자는 실측하지 않고 가정으로 낸 추정값이에요.</p>
+    </div>
+    <div class="beat cl" data-at=".92 .94 .985 1" data-n0="109">
+      <p class="p" data-t="c.6p">이어 말한 스레드는 46%인데, 여기에는 추가 질문 말고도 되물음과 정정이 섞여 있어요. 답이 맞았는지를 따로 재는 장치는 없었어요.</p>
+    </div>
   </div>
 </section>
 
-<section class="sec" id="record" aria-labelledby="record-title">
-  <div class="wrap">
-    <p class="kicker rv"><b>02</b></p>
-    <h2 id="record-title" class="rv" data-i18n="b2.t">15주 동안의 기록</h2>
-    <ul class="stats">
-      <li class="st rv"><p class="st-n"><span class="sr" data-i18n="b2.s1.sr">96초</span><span aria-hidden="true" data-i18n-html="b2.s1.n_h">96<span class="u">초</span></span></p><p class="st-l" data-i18n="b2.s1.l">질문 절반이 첫 답을 받기까지 걸린 시간. 근무 시간 밖에 올라온 39건은 99초였습니다</p></li>
-      <li class="st rv d1"><p class="st-n"><span class="sr" data-i18n="b2.s2.sr">하루 약 30분</span><span aria-hidden="true" data-i18n-html="b2.s2.n_h"><span class="u u0">하루 약</span>30<span class="u">분</span></span></p><p class="st-l" data-i18n="b2.s2.l">업무 질문마다 누군가 하던 일을 멈추고 답했다면 들었을 시간</p></li>
-    </ul>
-    <p class="note rv" data-i18n="b2.note">2026년 6월 10일~9월 22일, 팀 코드 질문 채널의 Slack 스레드를 직접 센 기록입니다. 이 기간 대부분은 재설계 전의 첫 봇이 답했고, 답이 맞았는지는 재지 않았습니다. 하루 약 30분은 모든 질문에 사람이 바로 답했고 한 건에 10분이 든다고 가정한 추정값이라 실제보다 클 수 있습니다. 계산 과정은 2편에 적었습니다.</p>
+<!-- ───────────── 뒤바뀐 역할 ───────────── -->
+<section class="scene" id="swap" data-len="4.8" data-chapter="“확인해줘”를 넘어 “해줘”까지">
+  <div class="stage">
+    <div class="beat cl" data-at=".03 .07 .19 .22" data-n0="318">
+      <p class="k" data-t="s.1k">“확인해줘”를 넘어 “해줘”까지</p>
+      <p class="l" data-t="s.1l">처음의 에이전트는 묻는 말에 답하는 일만 했어요. 팀이 쓰는 모습을 지켜보다 보니, 에이전트가 Slack 에 실제로 있는 팀원 한 명이라면 확인 말고도 부탁할 일이 더 있겠다는 생각이 들었어요.</p>
+      <p class="p" data-t="s.1p">동료에게 “이 화면이 어떤 API 를 불러?”라고 물었다면, 이어서 “그럼 이거 티켓 하나 만들어줘”라고 부탁할 수도 있어요. “이 값 왜 이래?” 다음에는 “고쳐서 PR 올려줘”까지 맡길 수 있고요.</p>
+    </div>
+    <div class="beat cl" data-at=".22 .26 .42 .45" data-n0="203">
+      <p class="l" data-t="s.2l">그런데 이런 기능을 하나씩 넣다 보니, 대화가 어디까지 왔는지를 코드로 관리하는 일이 점점 늘었습니다.</p>
+      <p class="p" data-t="s.2p">작업마다 “승인 대기 → 진행 중 → 완료” 같은 단계를 DB 에 두고, 단계마다 받을 수 있는 말을 코드로 정했어요.</p>
+    </div>
+    <div class="beat cl" data-at=".45 .48 .61 .64" data-n0="231">
+      <p class="p" data-t="s.3p">승인은 에이전트가 알려 준 “승인 &lt;코드&gt;” 문구를 그대로 보내야 받았고, 그 밖의 말은 모델이 취소와 수정 가운데 하나로 골라 적으면 코드가 그 줄을 읽어 단계를 옮겼어요.</p>
+      <p class="l" data-t="s.3l">기획 초안에서 티켓 만들기, 코드 작업, 계정 연결처럼 흐름이 하나 늘 때마다 코드의 단계와 분기도 함께 늘었습니다.</p>
+    </div>
+    <div class="beat cl" data-at=".64 .68 .95 .99" data-n0="231">
+      <p class="h" data-t="s.4h">돌아보니 역할이 뒤바뀌어 있었어요.</p>
+      <p class="l" data-t="s.4a">말뜻을 이해하는 일은 모델이 가장 잘하는데, 그 일을 코드가 하고 있었습니다.</p>
+      <p class="l" data-t="s.4b">반대로 반드시 지켜야 하는 제한도 프롬프트 지침에 적어 두는 데 그쳤어요.</p>
+    </div>
+    <p class="tag k dn xp-only" data-anchor="st1" data-at=".27 .3 .42 .45" data-t="s.st1">승인 대기</p>
+    <p class="tag k dn xp-only" data-anchor="st2" data-at=".3 .33 .42 .45" data-t="s.st2">진행 중</p>
+    <p class="tag k dn xp-only" data-anchor="st3" data-at=".33 .36 .42 .45" data-t="s.st3">완료</p>
   </div>
 </section>
 
-<section class="sec" id="ai-ready" aria-labelledby="air-title">
-  <div class="wrap">
-    <p class="kicker rv"><b>03</b><span data-i18n="b3.k">Open Source · MIT</span></p>
-    <h2 id="air-title" class="rv" data-i18n="b3.t">리뷰와 문서로 권하던 규칙을 자동 검사로</h2>
-    <p class="lead rv d1" data-i18n="b3.l">에이전트는 문서를 읽고도 규칙을 놓칠 수 있지만, CI 에서 실패하는 lint 규칙은 지나칠 수 없습니다. 문서에만 있는 규칙을 도구로 옮길 수 있는지 따지고, 옮길 수 없는 것만 이유와 함께 문서에 남기도록 돕는 오픈소스 도구를 직접 만들었습니다.</p>
-    <ol class="points">
-      <li class="pt3 rv"><span class="pt-n" aria-hidden="true">01</span><h3 data-i18n="b3.p1.h">점검</h3><p data-i18n-html="b3.p1.d_h">문서에 적힌 규칙을 하나씩 보고, 이미 검사로 막고 있는지, 검사로 옮길 수 있는지, 옮길 수 없는지 나눕니다. 판단마다 근거가 된 파일을 함께 적습니다.</p></li>
-      <li class="pt3 rv"><span class="pt-n" aria-hidden="true">02</span><h3 data-i18n="b3.p2.h">적용</h3><p data-i18n="b3.p2.d">사람이 고른 규칙만 팀이 이미 쓰는 lint·아키텍처 테스트 도구의 규칙 초안으로 옮깁니다. 이미 어긴 곳은 따로 묶어 두고 새로 어기는 것만 잡습니다.</p></li>
-      <li class="pt3 rv"><span class="pt-n" aria-hidden="true">03</span><h3 data-i18n="b3.p3.h">교훈</h3><p data-i18n="b3.p3.d">작업 중 바로잡은 실수와 PR 리뷰 댓글을 모아, 막을 수 있으면 검사 규칙 초안을, 막을 수 없으면 이유를 붙인 금지 목록 항목을 만듭니다. 사람이 하나씩 승인한 것만 반영합니다.</p></li>
-    </ol>
-    <a class="repo rv" href="https://github.com/kunsanglee/ai-ready" target="_blank" rel="noopener noreferrer"><span data-i18n="b3.link">GitHub 저장소</span><code>kunsanglee/ai-ready</code><svg class="arw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="sr" data-i18n="ui.newtab">(새 탭)</span></a>
+<!-- ───────────── 대부분 / 반드시 ───────────── -->
+<section class="scene" id="mostly" data-len="3.4" data-chapter="대부분과 반드시">
+  <div class="stage">
+    <div class="beat bc" data-at=".06 .12 .44 .5" data-n0="62">
+      <p class="l" data-t="m.1">모델은 지침을 대부분 지키지만,</p>
+    </div>
+    <div class="beat bc" data-at=".5 .56 .95 .99" data-rest=".62 .944" data-n0="90">
+      <p class="l" data-t="m.2">대부분 지킨다고 해서 반드시 지킨다는 보장은 없어요.</p>
+    </div>
   </div>
 </section>
 
-<section class="sec" id="afa" aria-labelledby="afa-title">
-  <div class="wrap">
-    <p class="kicker rv"><b>04</b><span data-i18n="b4.k">Agent-Friendly Architecture</span></p>
-    <h2 id="afa-title" class="rv" data-i18n="b4.t">근처 파일만 보고 고쳐도 깨지지 않게 짠 코드 구조</h2>
-    <p class="lead rv d1" data-i18n="b4.l">AI 코딩 에이전트는 요청 한 줄과 근처 파일 몇 개만 보고 일하고, 가까이 있는 코드를 따라 씁니다. 그렇게 고쳐도 전체가 맞게 돌도록 코드 구조와 자동 검사를 짰습니다. Cursor 의 Lauren Tan 이 영상에서 소개한 Dune 프로젝트 문서를 바탕으로 사내 에이전트 코드에 적용했습니다.</p>
-    <ol class="points">
-      <li class="pt3 rv"><span class="pt-n" aria-hidden="true">01</span><h3 data-i18n="b4.p1.h">옆 폴더를 따라 만들면 되게</h3><p data-i18n="b4.p1.d">외부 연동마다 같은 모양의 기능 폴더를 두었습니다. 새 연동을 붙일 때 세션이나 시작 코드는 고치지 않아도 됩니다.</p></li>
-      <li class="pt3 rv"><span class="pt-n" aria-hidden="true">02</span><h3 data-i18n="b4.p2.h">지켜야 할 규칙은 테스트로</h3><p data-i18n="b4.p2.d">기능 폴더가 환경 변수·네트워크를 직접 쓰지 못하게 하는 것 같은 경계 규칙을 테스트로 만들어 push 전에 돌립니다.</p></li>
-      <li class="pt3 rv"><span class="pt-n" aria-hidden="true">03</span><h3 data-i18n="b4.p3.h">실패하면 고칠 곳을 알려 주게</h3><p data-i18n="b4.p3.d">경계 테스트의 실패 메시지에 코드를 어디에 둬야 하는지 적어 두어, 에이전트가 그 메시지를 보고 고칠 수 있게 했습니다.</p></li>
-    </ol>
+<!-- ───────────── 원칙 ───────────── -->
+<section class="scene" id="rule" data-len="4.4" data-chapter="말뜻은 모델이, 실행 여부는 코드가">
+  <div class="stage">
+    <div class="beat bc" data-at=".03 .07 .2 .235" data-n0="62">
+      <p class="l" data-t="r.1">그래서 원칙을 바꿨어요.</p>
+    </div>
+    <div class="beat cc" data-at=".25 .3 .46 .5">
+      <p class="h big" data-t="r.2">말뜻은 모델이 판단하고,<br>무엇을 실행해도 되는지는 <span class="red">코드가 정해요.</span></p>
+    </div>
+    <div class="beat cl" data-at=".58 .62 .74 .77" data-n0="178">
+      <p class="l" data-t="r.3l">코드는 사람이 쓴 말이 승인인지 따지지 않고, 누가 어디서 언제 메시지를 올렸는지, 그 메시지를 에이전트가 올렸는지 같은 정보만 남겨요.</p>
+      <p class="p" data-t="r.3p">도구를 실행해도 되는지도 그 정보만으로 판단합니다.</p>
+    </div>
+    <div class="beat cl" data-at=".77 .8 .96 .99" data-n0="323">
+      <p class="p" data-t="r.4p">Slack 스레드 하나마다 Claude Agent SDK(Claude Code 를 프로그램 안에서 부르는 Anthropic 의 라이브러리) 세션을 하나씩 붙였어요. 세션은 앞선 대화를 기억한 채 모델을 이어서 실행하는 단위예요. 코드가 하는 일은 세 가지예요.</p>
+      <ol class="l list num">
+        <li data-t="r.4a">세션을 시작할 때 어떤 도구를 줄지 정해요.</li>
+        <li data-t="r.4b">모델이 도구를 부를 때마다 허용할지 판단해요.</li>
+        <li data-t="r.4c">돌아오는 결과에서 세션 ID 와 사용량을 기록해요.</li>
+      </ol>
+    </div>
   </div>
 </section>
 
-<section class="sec" id="writing" aria-labelledby="writing-title">
-  <div class="wrap">
-    <p class="kicker rv"><b>05</b></p>
-    <h2 id="writing-title" class="rv" data-i18n="b5.t">만들면서 판단한 것을 씁니다</h2>
-    <p class="series rv d1" data-i18n="b5.l">1편은 다른 파트의 코드를 확인하려고 매번 담당자를 찾아야 했던 불편에서 시작해, 사람 대신 에이전트에게 물어볼 수 있게 만든 이야기입니다. 2편은 15주 동안 얼마나 쓰였는지 돌아보고, 확인을 넘어 티켓과 PR 같은 일까지 맡길 수 있게 에이전트를 다시 설계한 이야기입니다.</p>
-    <ul class="rows-l">
-      <li class="rv"><a class="rowk" hreflang="ko" href="https://medium.com/@gosmdochee/%ED%8C%8C%ED%8A%B8-%EA%B2%BD%EA%B3%84%EB%A5%BC-%EB%84%98%EB%8A%94-%EC%BD%94%EB%93%9C-%EC%A7%88%EB%AC%B8%EC%97%90-%EB%8B%B5%ED%95%98%EB%8A%94-%EC%82%AC%EB%82%B4-ai-%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8%EB%A5%BC-%EB%A7%8C%EB%93%A4%EA%B8%B0%EA%B9%8C%EC%A7%80-1%ED%8E%B8-5f566069f38a" target="_blank" rel="noopener noreferrer" data-i18n-attr="href:b5.p1.href;hreflang:b5.hl;target:b5.target">
-        <span class="kind" data-i18n="b5.p1.k">Medium&nbsp;· 2026.06&nbsp;· 14분&nbsp;분량&nbsp;· 시리즈&nbsp;1편</span>
-        <h3><span data-i18n="b5.p1.t">파트 경계를 넘는 코드 질문에 답하는 사내 AI 에이전트를 만들기까지</span><span class="ko" data-i18n="b5.ko"></span></h3>
-        <span class="arr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="sr" data-i18n="b5.newtab">(새 탭)</span>
-      </a></li>
-      <li class="rv d1"><a class="rowk" hreflang="ko" href="https://medium.com/@gosmdochee/%EC%82%AC%EB%82%B4-ai-%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8%EB%A5%BC-%EC%9E%AC%EC%84%A4%EA%B3%84%ED%95%9C-%EC%9D%B4%EC%95%BC%EA%B8%B0-2%ED%8E%B8-9f76459b6b5a" target="_blank" rel="noopener noreferrer" data-i18n-attr="href:b5.p2.href;hreflang:b5.hl;target:b5.target">
-        <span class="kind" data-i18n="b5.p2.k">Medium&nbsp;· 2026.09&nbsp;· 32분&nbsp;분량&nbsp;· 시리즈&nbsp;2편</span>
-        <h3><span data-i18n="b5.p2.t">사내 AI 에이전트를 재설계한 이야기</span><span class="ko" data-i18n="b5.ko"></span></h3>
-        <span class="arr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="sr" data-i18n="b5.newtab">(새 탭)</span>
-      </a></li>
-    </ul>
+<!-- ───────────── 정책 함수 ───────────── -->
+<section class="scene" id="gate" data-len="7.6" data-chapter="정책 함수">
+  <div class="stage">
+    <div class="beat cl" data-at=".01 .04 .10 .12" data-n0="163">
+      <p class="p" data-t="g.1p">모델이 도구를 부르면, 실제로 실행하기 직전에 정책 함수가 먼저 검사해요.</p>
+      <p class="h" data-t="g.1h">정책 함수에는 사람이 무슨 말을 했는지 넘기지 않아요.</p>
+    </div>
 
-    <div class="reach rv" id="contact">
-      <h3 data-i18n="b5.c.t">에이전트 이야기라면 언제든</h3>
-      <p data-i18n="b5.c.l">만드는 중인 에이전트가 있다면 들려주세요.</p>
-      <ul class="cta" aria-label="연락처" data-i18n-attr="aria-label:ui.links">
-        <li><button type="button" class="btn copy" data-copy="gosmdochee@gmail.com">gosmdochee@gmail.com</button></li>
-        <li><a class="btn" href="https://www.linkedin.com/in/kunsanglee" target="_blank" rel="noopener noreferrer">LinkedIn<span class="sr" data-i18n="ui.newtab">(새 탭)</span></a></li>
-        <li><a class="btn" href="https://github.com/kunsanglee" target="_blank" rel="noopener noreferrer">GitHub<span class="sr" data-i18n="ui.newtab">(새 탭)</span></a></li>
-        <li><a class="btn" href="https://medium.com/@gosmdochee" target="_blank" rel="noopener noreferrer">Medium<span class="sr" data-i18n="ui.newtab">(새 탭)</span></a></li>
-        <!-- 영어 포트폴리오 PDF(/portfolio-en.pdf). 영어 모드에서만 보인다 -->
-        <li class="pf-en"><a class="btn" href="/portfolio-en.pdf" hreflang="en" type="application/pdf">Portfolio (PDF)</a></li>
+    <div class="beat tl conds" data-at=".12 .15 .945 .97" data-nostop>
+      <p class="k" data-t="g.ck">티켓 만들기나 PR 댓글 같은 쓰기 도구는 아래 세 조건을 모두 통과해야 실행돼요</p>
+      <ol class="condlist">
+        <li data-cond="1" data-t="g.c1">에이전트가 이 스레드에 초안을 올렸다.</li>
+        <li data-cond="2" data-t="g.c2">사람이 답글로 그 초안을 승인했다.</li>
+        <li data-cond="3" data-t="g.c3">같은 요청을 이미 처리한 기록(실행 기록)이 없다.</li>
+      </ol>
+    </div>
+
+    <div class="beat cl low" data-at=".14 .17 .23 .25" data-n0="56">
+      <p class="q" data-t="g.2q">“그럼 이거 티켓 하나 만들어줘”</p>
+    </div>
+    <div class="beat cl low" data-at=".25 .28 .36 .38" data-n0="109">
+      <p class="p" data-t="g.3p">스레드를 막 연 요청에서 모델이 티켓을 바로 만들려고 하면 정책 함수가 1번 조건에서 막고, 막은 이유를 모델에게 돌려줘요.</p>
+    </div>
+    <div class="beat cl low" data-at=".38 .40 .46 .48" data-rest=".405 .455" data-n0="82">
+      <p class="p" data-t="g.4p">그러면 모델은 초안을 스레드에 올리고, 사람이 답글로 승인하면 그때 도구를 실행해요.</p>
+    </div>
+    <!-- 답글을 고르는 대목: 먼저 고를 틈을 주고(.50~.60), 고르지 않고 넘기면 승인하는 답글이 달리는 모습을 보인다(.632~) -->
+    <div class="beat cl low" data-at=".48 .50 .66 .68" data-rest=".50 .60 | .632 .655" data-n0="245">
+      <p class="p"><span data-t="g.5a">무엇을 초안으로 올릴지와 답글이 승인인지는 모델이 정해요. 답글이</span> <span data-say="go" data-t="g.5go">“좋아요, 진행해 주세요”이면 모델은 도구를 부르고,</span> <span data-say="edit" data-t="g.5ed">“제목만 바꿔 주세요”이면 초안을 고쳐 다시 올리고,</span> <span data-say="no" data-t="g.5no">“아니요”이면 도구를 부르지 않아요.</span></p>
+      <div class="replies" role="group" aria-label="답글" data-t-label="ui.replies">
+        <button type="button" class="reply" data-reply="go" data-t="g.rgo">“좋아요, 진행해 주세요”</button>
+        <button type="button" class="reply" data-reply="edit" data-t="g.red">“제목만 바꿔 주세요”</button>
+        <button type="button" class="reply" data-reply="no" data-t="g.rno">“아니요”</button>
+      </div>
+    </div>
+    <div class="beat cl low" data-at=".68 .70 .78 .80" data-n0="171">
+      <p class="p" data-t="g.6a">코드는 메시지의 내용을 보지 않고, 에이전트가 이 스레드에 메시지를 올렸는지와 그 마지막 메시지 뒤에 사람의 답글이 있는지만 확인해요.</p>
+      <p class="p" data-t="g.6b">이렇게 해 두면 모델이 답글 없이 혼자 실행하려 해도 막을 수 있어요.</p>
+    </div>
+    <div class="beat cl low" data-at=".80 .82 .90 .92" data-rest=".825 .895" data-n0="109">
+      <p class="p" data-t="g.7p">코드는 외부에 영향을 준 행동마다 실행 기록을 한 줄씩 남기고, 이 기록을 확인해 재시작이나 재시도 때문에 같은 티켓이 두 번 생기지 않게 막습니다.</p>
+    </div>
+    <div class="beat cl low" data-at=".915 .93 .955 .975" data-rest=".93 .943" data-n0="114">
+      <p class="l" data-t="g.8l">대화 내용을 보지 않으니 같은 순서가 들어오면 늘 같은 결과가 나오고, 실제 Slack 이나 DB 없이도 테스트할 수 있어요.</p>
+    </div>
+
+    <p class="tag verdict xp-only" data-anchor="verdict" aria-live="polite"></p>
+    <p class="tag k re xp-only" data-anchor="ledger" data-at=".56 .60 .945 .97" data-t="g.led">실행 기록</p>
+  </div>
+</section>
+
+<!-- ───────────── 맡길 수 있게 된 일 ───────────── -->
+<section class="scene" id="doors" data-len="7.6" data-chapter="맡길 수 있는 일의 범위">
+  <div class="stage">
+    <div class="beat cl" data-at=".01 .04 .10 .12" data-n0="170">
+      <p class="l" data-t="d.1l">무엇을 실행해도 되는지를 정책 함수에 코드로 적어 두었기 때문에, 티켓 만들기, 코드 수정, 운영 DB 조회, 오류 대응처럼 예전에는 사람이 붙어 있어야 진행되던 일도 에이전트에게 맡길 수 있게 됐어요.</p>
+    </div>
+    <div class="beat cl" data-at=".12 .15 .29 .31" data-n0="414">
+      <p class="k" data-t="d.2k">운영 DB 조회</p>
+      <p class="p" data-t="d.2i">인프라팀과 협의해 에이전트가 쓰는 DB 계정은 개인정보 컬럼을 아예 조회하지 못하게 했고, 그 위에서 운영 DB 조회를 허용했어요.</p>
+      <p class="l" data-t="d.2l">운영 DB 에서는 코드가 말뜻이 아니라 쿼리의 예상 비용을 봐요.</p>
+      <ul class="p list">
+        <li data-t="d.2a">쓰기 요청은 정책 함수가 그 자리에서 거부해요.</li>
+        <li data-t="d.2b">조회는 실행하기 전에 실행 계획으로 비용을 재서, 가벼우면 바로 실행해요.</li>
+        <li data-t="d.2c">무거우면 에이전트의 마지막 메시지 뒤에 사람이 한마디를 쓰거나 👍 를 달았을 때만 실행돼요.</li>
+        <li data-t="d.2d">비용을 재지 못한 조회는 가볍다고 볼 근거가 없어서 거부해요.</li>
       </ul>
     </div>
+    <div class="beat cl" data-at=".31 .34 .43 .45" data-n0="261">
+      <p class="k" data-t="d.3k">코드 수정</p>
+      <p class="l" data-t="d.3l">코드 수정은 구현과 리뷰를 다른 세션으로 나눴어요.</p>
+      <p class="p" data-t="d.3p">구현 과정을 전혀 모르는 새 리뷰 세션이 지시와 변경 내용만 읽고 문제를 적어요. 고친 쪽이 자기 작업을 좋게 평가하지 않게 하려고 리뷰 세션을 따로 띄웠고, 리뷰 세션에는 파일 편집 도구(Edit, Write)를 주지 않고 읽기와 검색, 셸만 주었어요.</p>
+    </div>
+    <div class="beat cl" data-at=".45 .47 .57 .59" data-n0="315">
+      <p class="k" data-t="d.4k">샌드박스</p>
+      <p class="l" data-t="d.4l">모델이 셸에서 빌드와 테스트를 돌려도 파일을 쓸 수 있는 곳은 작업 폴더와 빌드 캐시 폴더 두 곳뿐이에요.</p>
+      <p class="p" data-t="d.4p">네트워크는 허용 목록에 적은 주소로만 나가고, 허용 목록은 기본으로 비워 두었어요. 운영체제가 명령 내용과 상관없이 파일과 네트워크 범위를 제한해 두면, 모델이 실수하거나 잘못된 지시를 따르더라도 작업 폴더 밖의 파일을 바꾸거나 회사 정보를 외부로 보낼 수 없어요.</p>
+    </div>
+    <div class="beat cl" data-at=".59 .61 .68 .7" data-n0="182">
+      <p class="k" data-t="d.5k">push 와 머지</p>
+      <p class="l" data-t="d.5l">머지는 사람이 시킬 때만, 그것도 에이전트가 아닌 사람이 승인했을 때만 해요.</p>
+      <p class="p" data-t="d.5p">push 는 에이전트 전용 브랜치와 배포 브랜치에만 하고, PR 은 에이전트 전용 브랜치에서만 올려요.</p>
+    </div>
+    <div class="beat cl" data-at=".72 .74 .86 .88" data-n0="429">
+      <p class="k" data-t="d.6k">오류 알림</p>
+      <p class="l" data-t="d.6l">오류를 추적하는 서비스인 Sentry 가 개발, 검증, 운영 서버의 오류를 채널에 알리면, 에이전트는 부르지 않아도 원인을 분석해 그 알림 스레드에 답을 달아요.</p>
+      <p class="note" data-t="d.6n">6월 중순부터 9월 하순까지 15주 동안 알림은 284건(오류로 묶으면 277개)이었고, 알림이 올라온 뒤 2분 안에 분석의 절반이 스레드에 달렸어요.</p>
+      <p class="p" data-t="d.6a">정해 둔 백엔드 저장소에서는 앞의 세 조건 가운데 1번과 2번을 건너뛰고, 사람의 답을 기다리지 않고 수정까지 해요.</p>
+      <p class="p" data-t="d.6b">저장소 목록 설정을 비우면 어느 저장소에서도 사람의 답 없이는 고치지 않으므로, 문제가 생기면 설정 하나로 자동 수정을 멈출 수 있어요.</p>
+    </div>
+    <div class="beat cl" data-at=".88 .90 .98 1" data-n0="175">
+      <p class="k" data-t="d.7k">운영</p>
+      <p class="l" data-t="d.7l">배포 도구가 처음부터 개발 서버와 검증 서버만 받기 때문에 운영에는 아무것도 반영되지 않고, 운영 반영은 다음 정기 배포나 사람이 정하는 핫픽스로 해요.</p>
+    </div>
+    <p class="tag k xp-only" data-anchor="q1" data-at=".15 .18 .29 .31" data-t="d.q1">쓰기 요청</p>
+    <p class="tag k xp-only" data-anchor="q2" data-at=".16 .19 .29 .31" data-t="d.q2">가벼우면</p>
+    <p class="tag k xp-only" data-anchor="q3" data-at=".17 .2 .29 .31" data-t="d.q3">무거우면</p>
+    <p class="tag k up xp-only" data-anchor="q4" data-at=".18 .21 .29 .31" data-t="d.q4">비용을 재지 못한 조회</p>
+    <p class="tag k xp-only" data-anchor="sImpl" data-at=".335 .35 .43 .45" data-t="d.impl">구현</p>
+    <p class="tag k xp-only" data-anchor="sRev" data-at=".345 .36 .43 .45" data-t="d.rev">리뷰</p>
+    <p class="tag k up xp-only" data-anchor="sb1" data-at=".475 .49 .57 .59" data-t="d.sb1">작업 폴더</p>
+    <p class="tag k up xp-only" data-anchor="sb2" data-at=".485 .5 .57 .59" data-t="d.sb2">빌드 캐시 폴더</p>
+    <p class="tag k r xp-only" data-anchor="cfg" data-at=".75 .77 .86 .88" data-t="d.cfg">저장소 목록 설정</p>
+    <p class="tag k xp-only" data-anchor="dv1" data-at=".92 .935 .99 1" data-t="d.dv1">개발 서버</p>
+    <p class="tag k xp-only" data-anchor="dv2" data-at=".93 .945 .99 1" data-t="d.dv2">검증 서버</p>
+    <p class="tag k xp-only" data-anchor="dv3" data-at=".94 .955 .99 1" data-t="d.dv3">운영</p>
   </div>
 </section>
 
-</div>
+<!-- ───────────── 코딩 에이전트 ───────────── -->
+<section class="scene" id="agent" data-len="5" data-chapter="코딩 에이전트가 고쳐도 구조가 깨지지 않게">
+  <div class="stage">
+    <div class="beat cl" data-at=".03 .06 .22 .25" data-n0="290">
+      <p class="k" data-t="a.1k">코딩 에이전트가 고쳐도 구조가 깨지지 않게 했어요</p>
+      <p class="l" data-t="a.1l">에이전트 저장소의 코드도 대부분 코딩 에이전트에게 시켜서 짰어요. 머지 커밋을 뺀 커밋 149개 가운데 143개(10월 초 기준)에 Claude 가 공동 작성자로 올라 있어요.</p>
+      <p class="p" data-t="a.1p">그러니 에이전트 안에서 도는 모델이 무엇을 할 수 있는지만큼, 에이전트 저장소를 고치는 코딩 에이전트가 무엇을 바꿀 수 있는지도 신경 써야 했어요.</p>
+    </div>
+    <div class="beat cl" data-at=".25 .28 .44 .47" data-n0="346">
+      <p class="p" data-t="a.2p">코딩 에이전트는 보통 이렇게 일해요.</p>
+      <ul class="p list">
+        <li data-t="a.2a">근처에서 잘 돌아가는 코드를 따라 쓴다.</li>
+        <li data-t="a.2b">새 파일을 만들기보다 이미 있는 파일에 코드를 덧붙인다.</li>
+        <li data-t="a.2c">빌드가 통과하는 가장 빠른 방법을 고른다.</li>
+        <li data-t="a.2d">어디서 쓰는지 모르는 코드는 지우지 않고 남겨 둔다.</li>
+        <li data-t="a.2e">시스템이 꼭 지켜야 할 규칙과 어긋나도 요청받은 대로 만든다.</li>
+      </ul>
+      <p class="note" data-t="a.2n">이 다섯 가지는 Cursor 의 Lauren Tan 이 한 영상에서 소개한 Dune 프로젝트의 “Agent-friendly architecture” 문서에서 가져왔어요.</p>
+    </div>
+    <div class="beat cl" data-at=".47 .50 .66 .69" data-n0="336">
+      <p class="l" data-t="a.3l">코딩 에이전트에게 조심하라고 지시해도 이 습관은 잘 바뀌지 않아서, 저는 코딩 에이전트가 이렇게 일해도 결과가 맞도록 코드 구조를 짰어요.</p>
+      <p class="p" data-t="a.3p">규칙은 문서로만 두지 않고 실패하는 테스트로 바꿨어요. 정해 둔 방향 밖으로 모듈을 import 하거나, 외부 서비스를 붙이는 폴더 밖에서 HTTP 클라이언트를 쓰면 테스트가 실패해요. 도구 이름과 종류는 한 파일의 허용 도구 목록에 적어요. 이 목록에 없는 도구는 컴파일되지 않으니, 코딩 에이전트가 정책 검사를 건너뛰는 도구를 따로 만들어 붙일 수 없어요.</p>
+    </div>
+    <div class="beat cl" data-at=".69 .72 .96 .99" data-n0="359">
+      <p class="h" data-t="a.4h">규칙에 예외를 두지 않았어요.</p>
+      <p class="p" data-t="a.4p">처음에는 “타이머처럼 외부와 연결하는 코드는 시작 파일 한곳에서만 만든다”는 규칙에 예외 목록을 두고, 꼭 있어야 할 것 같은 코드를 개수와 함께 적어 두었어요. 그런데 테스트에서 개수만 셌기 때문에, 허용한 타이머 하나를 지우고 새 타이머를 넣어도 개수가 같아 통과했어요.</p>
+      <p class="l" data-t="a.4l">이 문제를 보고 예외를 모두 없앴어요.</p>
+      <p class="p" data-t="a.4m">타이머는 시작 파일이 넘겨주게 바꾸고, 시작 파일 밖에서 setTimeout 을 이름만 적어도 테스트가 실패하게 했어요.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 뜻으로 찾기 ───────────── -->
+<section class="scene" id="memory" data-len="5.8" data-chapter="지난 대화를 뜻으로 찾기">
+  <div class="stage">
+    <div class="beat cl" data-at=".02 .05 .15 .18" data-n0="184">
+      <p class="k" data-t="me.1k">지난 대화를 뜻으로 찾기</p>
+      <p class="l" data-t="me.1l">스레드 하나를 세션 하나로 만들고 나니, 스레드 세션은 스레드 밖에서 오간 말을 알 수 없다는 문제가 남았어요.</p>
+      <p class="p" data-t="me.1p">“아까 그 배포 건”은 대개 스레드 밖에 있거든요.</p>
+    </div>
+    <div class="beat cl" data-at=".18 .21 .34 .37" data-n0="273">
+      <p class="l" data-t="me.2l">코드는 에이전트가 지켜보는 채널의 메시지를, 에이전트를 부르지 않은 말까지 전부 DB 에 저장해요.</p>
+      <p class="l" data-t="me.3l">글자가 같은지만 보는 검색은 “타임아웃”과 “응답이 안 와요”를 잇지 못해서, 뜻으로 찾는 임베딩을 골랐어요.</p>
+      <p class="p" data-t="me.2p">임베딩 벡터(Embedding vector)는 메시지마다 뜻을 숫자 목록으로 바꿔 둔 값이에요.</p>
+    </div>
+    <div class="beat cl" data-at=".37 .40 .52 .55" data-n0="245">
+      <p class="n dsc">1,111<small data-t="u.msg">건</small></p>
+      <p class="k" data-t="me.3k">30일 동안 에이전트가 듣던 채널 8곳에서 벡터로 만든 메시지</p>
+      <p class="p" data-t="me.3p">저장하는 일과 꺼내 쓰는 일은 따로 돌아요. 저장하는 쪽은 Claude 를 부르지 않고(임베딩 모델만 불러요), “넵”처럼 10자가 안 되는 메시지는 어떤 질문에나 어중간하게 가까워지기 때문에 건너뛰어요.</p>
+    </div>
+    <p class="tag q xp-only" data-anchor="memA" data-at=".42 .45 .52 .55" data-t="me.a">“타임아웃”</p>
+    <p class="tag q xp-only" data-anchor="memB" data-at=".44 .47 .52 .55" data-t="me.b">“응답이 안 와요”</p>
+    <div class="beat cl" data-at=".55 .58 .70 .72" data-n0="204">
+      <p class="k" data-t="me.4k">꺼내 쓰는 쪽은 모델이 정해요</p>
+      <p class="q" data-t="me.4q">“지난달에 배포 주기 어떻게 하기로 했더라?”</p>
+      <p class="p" data-t="me.4p">모델은 이 질문을 지금 스레드만으로는 답할 수 없다고 판단하고, 질문에서 찾을 말을 직접 골라요. 여기서는 “배포 주기 결정” 같은 말이고, 모델은 이 말을 넣어 지난 대화 검색 도구를 불러요.</p>
+    </div>
+    <p class="tag q xp-only" data-anchor="memQ" data-at=".60 .63 .86 .88" data-t="me.q">“배포 주기 결정”</p>
+    <div class="beat cl" data-at=".72 .74 .86 .88" data-n0="275">
+      <p class="n">20<small data-t="u.msg">건</small></p>
+      <p class="p" data-t="me.5p">pgvector(PostgreSQL 에 벡터 검색을 더하는 확장)가 저장된 메시지의 벡터와 검색어 벡터 사이의 거리를 재서, 가장 가까운 메시지, 즉 뜻이 가장 비슷한 메시지부터 20건을 돌려줘요.</p>
+      <p class="l" data-t="me.5l">20건은 후보이고, 모델이 그중 질문과 맞는 메시지를 골라요.</p>
+    </div>
+    <div class="beat cl" data-at=".88 .90 .98 1" data-n0="188">
+      <p class="p" data-t="me.6p">저장해 둔 대화를 질문마다 프롬프트에 미리 넣지는 않았어요. 지난 대화가 필요 없는 질문이 대부분인데, 미리 넣으면 질문마다 그만큼 토큰을 더 쓰게 되거든요.</p>
+      <p class="note" data-t="me.6n">벡터로 만든 메시지로 재 보니 한국어는 글자 하나가 토큰 하나 정도여서, 한 달에 약 45만 토큰이었고 비용은 1센트가 안 됐어요.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 부르지 않은 메시지에 먼저 답하기 ───────────── -->
+<section class="scene" id="first" data-len="7.8" data-chapter="부르지 않은 메시지에 먼저 답하기">
+  <div class="stage">
+    <div class="beat cl" data-at=".02 .05 .135 .16" data-n0="257">
+      <p class="k" data-t="f.1k">부르지 않은 메시지에 먼저 답하기</p>
+      <p class="h" data-t="f.1h">목표는 에이전트를 팀의 동료 한 명처럼 느끼게 하는 것이었어요.</p>
+      <p class="l" data-t="f.1l">동료와는 스레드에서 편하게 말을 이어 주고받고, 누구를 지목하지 않고 채널에 올린 메시지에도 아는 사람이 먼저 답해 줘요. 에이전트도 그렇게 대할 수 있기를 바랐어요.</p>
+    </div>
+    <div class="beat cl" data-at=".16 .185 .27 .295" data-n0="255">
+      <p class="l" data-t="f.2l">채널에 올라오는 질문 가운데 상당수는 코드나 데이터를 보면 답이 나오고, 이런 질문은 누가 답하든 바로 답이 오는 것이 더 중요해요.</p>
+      <p class="p" data-t="f.2p">앞에서 본 것처럼 묻는 사람은 답을 아는 사람이 돌아올 때까지 기다려야 했어요. 대단하거나 급한 질문이 아니어도 그 기다리는 시간을 줄이려고, 에이전트를 부르지 않은 메시지라도 도울 수 있으면 답을 달게 했어요.</p>
+    </div>
+    <div class="beat cl" data-at=".295 .32 .43 .455" data-n0="306">
+      <p class="l" data-t="f.3l">어떤 메시지에 먼저 답할지는 코드와 모델이 나눠 정해요.</p>
+      <p class="p" data-t="f.3p">코드는 다음 조건을 모두 만족하는 메시지만 채널 세션에 넘겨요.</p>
+      <ol class="p list num">
+        <li data-t="f.3a">자동 응답을 허용한 채널에 올라온 메시지다.</li>
+        <li data-t="f.3b">스레드 답글이 아닌 최상위 메시지다.</li>
+        <li data-t="f.3c">사람이 쓴 메시지다.</li>
+        <li data-t="f.3d">에이전트를 멘션하지 않았다.</li>
+        <li data-t="f.3e">에이전트가 이미 들어가 있는 스레드가 아니다.</li>
+      </ol>
+    </div>
+    <div class="beat cl" data-at=".455 .48 .575 .6" data-n0="203">
+      <p class="l" data-t="f.4l">자동 응답을 허용한 채널마다 채널 세션이 하나 있고, 최상위 메시지가 올라올 때마다 그 메시지를 읽고 판단해요.</p>
+      <p class="p" data-t="f.4p">채널 세션이 정하는 것은 그 메시지에 답을 달지 말지 하나뿐이에요. 쓸 수 있는 도구도 “이 스레드에 들어간다” 하나뿐이라서 Slack 에 직접 말하지 못해요.</p>
+    </div>
+    <div class="beat cl" data-at=".6 .62 .655 .672" data-n0="270">
+      <p class="l" data-t="f.5l">넘겨받은 메시지에 답을 달지는 모델이 정해요.</p>
+      <p class="p" data-t="f.5p">지시문에는 에이전트가 도울 수 있는 메시지면 답하라는 기준과 함께 조용히 있어야 할 때를 적었어요.</p>
+      <ul class="p list">
+        <li data-t="f.5a">사람들끼리 이야기하고 있고 에이전트에게 묻지 않았을 때</li>
+        <li data-t="f.5b">이미 답한 것을 새 정보 없이 다시 물을 때</li>
+        <li data-t="f.5c">대화를 마무리하는 말일 때</li>
+      </ul>
+    </div>
+    <div class="beat cl" data-at=".672 .69 .725 .742" data-n0="264">
+      <p class="l" data-t="f.7l">메시지마다 모델을 부르면 비용이 먼저 걱정될 수 있어요.</p>
+      <p class="p" data-t="f.7a">채널 세션으로 가는 메시지는 자동 응답을 허용한 채널에 사람이 쓴 최상위 메시지뿐이었고, 모델은 Claude 구독 사용량 안에서 불렀어요.</p>
+      <p class="p" data-t="f.7p">앞에서 잡은 질문당 10분과 비교하면, 그 메시지들에 토큰을 쓰는 것보다 에이전트가 동료처럼 먼저 답해 줄 때의 이득이 더 크다고 봤어요.</p>
+    </div>
+    <div class="beat cl" data-at=".74 .765 .87 .895" data-rest=".765 .842 6" data-n0="337">
+      <p class="l" data-t="f.6l">9월 말에 에이전트가 부르지 않은 메시지에 실제로 먼저 답한 예가 있어요. 앱 팀에 새 공유 기능의 API 연동을 요청하는 메시지가 올라오자 에이전트가 1분 30초 뒤에 먼저 답했어요.</p>
+      <p class="p" data-t="f.6p">앱 팀을 태그한 메시지였지만 모델은 도울 수 있다고 보고 답을 달았어요. 에이전트는 iOS 와 안드로이드 코드에서 기존 공유 기능이 이력을 남기는 방식과, 새 공유 기능에서 그 호출이 빠진 위치를 찾아 적었어요. 같은 메뉴의 프로젝트 공유에도 같은 호출이 빠져 있다는 점까지 짚었고요.</p>
+    </div>
+    <p class="tag q xp-only" data-anchor="r90" data-at=".772 .79 .86 .885" data-t="f.r90">1분 30초</p>
+  </div>
+</section>
+
+<!-- ───────────── 마치며 ───────────── -->
+<section class="scene" id="coda" data-len="3.2" data-chapter="마치며">
+  <div class="stage">
+    <div class="beat cl" data-at=".05 .10 .30 .35" data-n0="230">
+      <p class="k" data-t="co.1k">마치며</p>
+      <p class="l" data-t="co.1l">15주 동안 에이전트가 맡은 질문은 즉시 대응 기준으로 개발자 시간 약 38시간어치로 추정해요. 질문 수보다 더 신경 쓴 것은 에이전트에게 맡길 수 있는 일의 범위였어요.</p>
+      <p class="note" data-t="co.3n">티켓 만들기나 코드 수정처럼 새로 맡긴 일은 쓰인 기간이 3주가 채 안 돼서, 얼마나 쓰였는지는 세지 않았어요.</p>
+    </div>
+    <div class="beat cl" data-at=".35 .41 .66 .71" data-n0="114">
+      <p class="l" data-t="co.2l">말뜻은 모델이 판단하고 실행 여부는 코드가 정하도록 나눈 뒤로는, 기능을 더해도 대화 흐름을 관리하는 코드가 늘지 않았어요.</p>
+    </div>
+    <!-- 만든 사람과 연락처 -->
+    <div class="beat bl end contact" data-at=".71 .78 2 2" data-rest=".94 .99" data-n0="340">
+      <p class="k" data-t="ct.k">만든 사람</p>
+      <p class="h who" data-t="ct.name">이건상 <small lang="en">Kunsang Lee</small></p>
+      <p class="p" data-t="ct.line">백엔드 개발자예요. 사내 AI 에이전트를 기획하고 설계해 운영했고, 코드는 Claude 로 작성했어요.</p>
+      <ul class="links">
+        <li><a href="mailto:gosmdochee@gmail.com">gosmdochee@gmail.com</a></li>
+        <li><a href="https://github.com/kunsanglee" target="_blank" rel="noopener">GitHub</a></li>
+        <li><a href="https://medium.com/p/5f566069f38a" data-href-en="https://kunsanglee.github.io/writing/part-1/" target="_blank" rel="noopener" data-t="ct.b1">자세한 글 1</a></li>
+        <li><a href="https://medium.com/@gosmdochee/%EC%82%AC%EB%82%B4-ai-%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8%EB%A5%BC-%EC%9E%AC%EC%84%A4%EA%B3%84%ED%95%9C-%EC%9D%B4%EC%95%BC%EA%B8%B0-2%ED%8E%B8-9f76459b6b5a" data-href-en="https://kunsanglee.github.io/writing/part-2/" target="_blank" rel="noopener" data-t="ct.b2">자세한 글 2</a></li>
+      </ul>
+      <p class="xp-only"><a class="again" href="#cover" data-t="co.again">처음으로</a></p>
+    </div>
+  </div>
+</section>
+
 </main>
 
-
-<p class="toast" role="status" aria-live="polite"></p>
-<div class="shade" aria-hidden="true"></div>
-
-<div id="fps" hidden></div>
-<script>window.__langInit && window.__langInit();</script>
-<script src="assets/site.js" defer></script>
-<script src="assets/particles.js" defer></script>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>
